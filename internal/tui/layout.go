@@ -14,7 +14,7 @@ const (
 	splitMinWidth    = 80
 	compactMaxWidth  = 40
 	compactMaxHeight = 12
-	shortTabWidth    = 40
+	shortTabWidth    = 54
 	shortHintWidth   = 72
 	separatorWidth   = 3
 )

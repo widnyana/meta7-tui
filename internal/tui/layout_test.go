@@ -74,7 +74,7 @@ func TestTooSmallMessage(t *testing.T) {
 func TestStackedShowsOnePaneAtATime(t *testing.T) {
 	m := sized(fixtureModel(), 60, 20)
 	list := m.View()
-	if !strings.Contains(list, "1-alpha") || strings.Contains(list, "1:Graph") || strings.Contains(list, "1 Diagram") {
+	if !strings.Contains(list, "1-alpha") || strings.Contains(list, "1:Dia") || strings.Contains(list, "1 Diagram") {
 		t.Fatalf("list screen:\n%s", list)
 	}
 	m = press(m, tea.KeyMsg{Type: tea.KeyEnter})
@@ -91,7 +91,7 @@ func TestStackedShowsOnePaneAtATime(t *testing.T) {
 func TestCompactDropsHeaderRowsAndUsesShortTabs(t *testing.T) {
 	m := press(sized(fixtureModel(), 36, 10), tea.KeyMsg{Type: tea.KeyEnter})
 	out := m.View()
-	if !strings.Contains(out, "1:Graph") || strings.Contains(out, "impl + state graph") {
+	if !strings.Contains(out, "1:Dia") || strings.Contains(out, "impl + state graph") {
 		t.Fatalf("compact detail:\n%s", out)
 	}
 	if strings.Contains(out, "meta7-tui") {

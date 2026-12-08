@@ -32,7 +32,7 @@ func (t tab) label() string {
 }
 
 func (t tab) short() string {
-	return [...]string{"1:Graph", "2:Impl", "3:Mmd", "4:Raw", "5:Wave", "6:Open"}[t]
+	return [...]string{"1:Dia", "2:Imp", "3:Mmd", "4:Raw", "5:Wav", "6:Opn"}[t]
 }
 
 type doc struct {

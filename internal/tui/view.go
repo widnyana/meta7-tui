@@ -214,10 +214,12 @@ func (m model) detailHeader(d doc, width int) []string {
 	}
 	body := []string{fit(stem+dimStyle.Render("  "+pairLabel(d.entry)), width)}
 	body = append(body, wrapDim(d.summaryLine(), width)...)
-	body = append(body, wrapDim(implText(d), width)...)
+	if text := implText(d); text != "" {
+		body = append(body, wrapDim(text, width)...)
+	}
 	body = append(body, m.pathLines("impl:  ", d.entry.Impl, width)...)
 	body = append(body, m.pathLines("state: ", d.entry.State, width)...)
-	limit := max((m.h-pickShape(m.w, m.h).chromeRows())/2, 2)
+	limit := max((m.h-pickShape(m.w, m.h).chromeRows())/3, 2)
 	if len(body) > limit {
 		body = body[:limit]
 	}
@@ -245,7 +247,7 @@ func pairLabel(e discover.Entry) string {
 
 func implText(d doc) string {
 	if d.entry.Impl == "" {
-		return "impl: none"
+		return ""
 	}
 	if source := d.implSummary.Get("SOURCE"); source != "" {
 		return ("task: " + source)
@@ -253,7 +255,7 @@ func implText(d doc) string {
 	if kind := d.implSummary.Get("IMPL_TYPE"); kind != "" {
 		return ("impl: " + kind)
 	}
-	return "task: -"
+	return ""
 }
 
 func (m model) tabBar(width int) string {
