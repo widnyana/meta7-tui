@@ -7,3 +7,11 @@ GATE = impl.gate(wave="4", status="pending", slug="check-tmux-real", work_dirs=[
 COMMIT = impl.commit(wave="FINAL", status="pending")
 B1 -> B2 -> B3 -> GATE -> COMMIT
 B1.status = "running"   # 2026-12-08
+B1.status = "done"   commit_sha="9a290d5"   # mise run check green; Down scrolls detail on all 4 tabs (test)
+B2.status = "running"   # 2026-12-08
+B2.status = "done"   commit_sha="bbec6a2"   # mise run check green; 18 sizes x 2 focus x 4 tabs: no line wider than terminal, height exact
+B3.status = "running"   # 2026-12-08
+B3.status = "done"   commit_sha="6d4be41"   # mise run check green; glamour dark, preserved newlines; real foras impls render at widths 30/60/120
+GATE.status = "running"   # 2026-12-08
+GATE.status = "done"   commit_sha="dcf5796"   # mise run check green; tmux at 60x20, 40x15, 30x10 shows Down scrolling, stacked/compact layouts, markdown impl tab; real foras impls render at 30/60/120
+COMMIT.status = "done"   commit_sha="dcf5796"
