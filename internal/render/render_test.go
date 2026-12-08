@@ -1,0 +1,103 @@
+package render
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/widnyana/meta7-tui/internal/stategraph"
+)
+
+func parse(src string) stategraph.Graph { return stategraph.Parse(src) }
+
+const pair = "A = x.y(status=\"done\")\nB = x.y(status=\"pending\")\nA -> B\n"
+
+func TestDrawPairGolden(t *testing.T) {
+	got := strings.Join(Draw(parse(pair), Options{}).Lines, "\n")
+	want := strings.Join([]string{
+		"  ┌──────┐",
+		"  │ A    │",
+		"  │ done │",
+		"  └───┬──┘",
+		"      │",
+		"      ▼",
+		" ┌─────────┐",
+		" │ B       │",
+		" │ pending │",
+		" └─────────┘",
+	}, "\n")
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestDrawASCIIOnlyHasNoBoxGlyphs(t *testing.T) {
+	out := strings.Join(Draw(parse(pair), Options{ASCIIOnly: true}).Lines, "\n")
+	for _, r := range out {
+		if r > 127 {
+			t.Fatalf("non-ascii rune %q in:\n%s", r, out)
+		}
+	}
+	if !strings.Contains(out, "v") || !strings.Contains(out, "+") {
+		t.Fatalf("expected ascii arrow and corners:\n%s", out)
+	}
+}
+
+func TestDrawBackEdgeListed(t *testing.T) {
+	d := Draw(parse("A = x.y(status=\"done\")\nB = x.y(status=\"done\")\nA -> B\nB -> A\n"), Options{})
+	if len(d.Back) != 1 || d.Back[0] != "back-edge: B -> A" {
+		t.Fatalf("back = %v", d.Back)
+	}
+}
+
+func TestDrawEmptyGraph(t *testing.T) {
+	if d := Draw(parse("just prose\n"), Options{}); len(d.Lines) != 0 {
+		t.Fatalf("lines = %v", d.Lines)
+	}
+}
+
+func TestDrawLongNodeIDTruncated(t *testing.T) {
+	id := strings.Repeat("x", 60)
+	d := Draw(parse(id+" = x.y(status=\"done\")\n"), Options{})
+	if !strings.Contains(strings.Join(d.Lines, "\n"), "..") {
+		t.Fatalf("id not truncated:\n%s", strings.Join(d.Lines, "\n"))
+	}
+	if d.Width > maxIDLength+8 {
+		t.Fatalf("width = %d", d.Width)
+	}
+}
+
+func TestDrawEveryFixtureWithoutPanic(t *testing.T) {
+	files, err := filepath.Glob("../../testdata/*.state.graph")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("fixtures: %v %v", files, err)
+	}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g := parse(string(data))
+		d := Draw(g, Options{Color: true})
+		if g.Dialect != stategraph.DialectRaw && len(d.Lines) == 0 {
+			t.Fatalf("%s drew nothing", f)
+		}
+	}
+}
+
+func TestMermaidShape(t *testing.T) {
+	out := Mermaid(parse(pair))
+	for _, want := range []string{"flowchart TD", `n0["A<br/>done"]`, "n0 --> n1", "classDef done", "class n1 pending"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in:\n%s", want, out)
+		}
+	}
+}
+
+func TestMermaidEscapesQuotes(t *testing.T) {
+	g := stategraph.Graph{Nodes: []stategraph.Node{{ID: `a"b`}}}
+	if strings.Contains(Mermaid(g), `a"b`) {
+		t.Fatalf("quote not escaped")
+	}
+}

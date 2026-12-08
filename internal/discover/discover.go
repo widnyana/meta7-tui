@@ -63,7 +63,7 @@ func implRoot(harness, repo string) string {
 	if err != nil {
 		return fallback
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
