@@ -39,6 +39,7 @@ type model struct {
 	w, h      int
 	ascii     bool
 	cache     map[string]doc
+	markdown  map[string][]string
 	message   string
 }
 
@@ -53,7 +54,7 @@ func readFile(path string) (string, error) {
 }
 
 func newModel(root discover.Root, entries []discover.Entry, read reader, reload func() ([]discover.Entry, error)) model {
-	m := model{root: root, entries: entries, read: read, reload: reload, cache: map[string]doc{}}
+	m := model{root: root, entries: entries, read: read, reload: reload, cache: map[string]doc{}, markdown: map[string][]string{}}
 	m.applyFilter()
 	return m
 }
@@ -193,6 +194,7 @@ func (m *model) rediscover() {
 	}
 	m.entries = entries
 	m.cache = map[string]doc{}
+	m.markdown = map[string][]string{}
 	m.applyFilter()
 	m.message = "reloaded"
 }
@@ -258,7 +260,7 @@ func (m *model) clamp() {
 		return
 	}
 	vw, vh := m.viewport()
-	lines := d.lines(m.tab)
+	lines := m.linesFor(d)
 	widest := 0
 	for _, l := range lines {
 		widest = max(widest, ansi.StringWidth(l))

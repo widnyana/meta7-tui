@@ -155,7 +155,7 @@ func (m model) detailPane(height int) []string {
 		return pad(rows, height)
 	}
 	rows = append(rows, m.detailHeader(d, width)...)
-	lines := d.lines(m.tab)
+	lines := (&m).linesFor(d)
 	end := min(m.yoff+vh, len(lines))
 	for _, l := range lines[min(m.yoff, end):end] {
 		rows = append(rows, fit(ansi.Cut(l, m.xoff, m.xoff+width), width))

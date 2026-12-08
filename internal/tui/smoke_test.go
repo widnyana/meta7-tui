@@ -34,6 +34,14 @@ func TestRealHarnessRendersEveryStateGraph(t *testing.T) {
 			}
 			drawn++
 		}
+		if d.implText != "" {
+			for _, width := range []int{30, 60, 120} {
+				lines, err := renderMarkdown(d.implText, width)
+				if err != nil || len(lines) == 0 {
+					t.Fatalf("%s: markdown at %d: %v", e.Stem, width, err)
+				}
+			}
+		}
 		for tb := tab(0); tb < tabCount; tb++ {
 			if len(d.lines(tb)) == 0 {
 				t.Fatalf("%s: tab %d empty", e.Stem, tb)
