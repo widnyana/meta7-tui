@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -24,28 +25,36 @@ const (
 )
 
 type model struct {
-	root      discover.Root
-	entries   []discover.Entry
-	read      reader
-	reload    func() ([]discover.Entry, error)
-	visible   []int
-	cursor    int
-	filter    string
-	filtering bool
-	tab       tab
-	focus     focus
-	xoff      int
-	yoff      int
-	w, h      int
-	ascii     bool
-	cache     map[string]doc
-	markdown  map[string][]string
-	message   string
+	root        discover.Root
+	entries     []discover.Entry
+	read        reader
+	reload      func() ([]discover.Entry, error)
+	visible     []int
+	cursor      int
+	filter      string
+	filtering   bool
+	tab         tab
+	focus       focus
+	xoff        int
+	yoff        int
+	w, h        int
+	ascii       bool
+	cache       map[string]doc
+	markdown    map[string][]string
+	message     string
+	cfg         Config
+	paused      bool
+	stat        statter
+	now         func() time.Time
+	lastRefresh time.Time
 }
 
-func New(root discover.Root, entries []discover.Entry) tea.Model {
+func New(root discover.Root, entries []discover.Entry, cfg Config) tea.Model {
 	reload := func() ([]discover.Entry, error) { return discover.Entries(root) }
-	return newModel(root, entries, readFile, reload)
+	m := newModel(root, entries, readFile, reload)
+	m.cfg = cfg
+	m.lastRefresh = m.now()
+	return m
 }
 
 func readFile(path string) (string, error) {
@@ -54,12 +63,17 @@ func readFile(path string) (string, error) {
 }
 
 func newModel(root discover.Root, entries []discover.Entry, read reader, reload func() ([]discover.Entry, error)) model {
-	m := model{root: root, entries: entries, read: read, reload: reload, cache: map[string]doc{}, markdown: map[string][]string{}}
+	m := model{root: root, entries: entries, read: read, reload: reload, cache: map[string]doc{}, markdown: map[string][]string{}, stat: fileStamp, now: time.Now}
 	m.applyFilter()
 	return m
 }
 
-func (m model) Init() tea.Cmd { return nil }
+func (m model) Init() tea.Cmd {
+	if m.cfg.Refresh > 0 {
+		return tick(m.cfg.Refresh)
+	}
+	return nil
+}
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -68,6 +82,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clamp()
 	case tea.KeyMsg:
 		return m.handleKey(msg)
+	case tickMsg:
+		if !m.paused {
+			m.refresh(false)
+		}
+		return m, tick(m.cfg.Refresh)
 	}
 	return m, nil
 }
@@ -115,7 +134,8 @@ var globalActions = map[string]func(*model){
 	"3":         func(m *model) { m.setTab(tabMermaid) },
 	"4":         func(m *model) { m.setTab(tabRaw) },
 	"a":         func(m *model) { m.toggleASCII() },
-	"R":         func(m *model) { m.rediscover() },
+	"R":         func(m *model) { m.refresh(true) },
+	"p":         func(m *model) { m.paused = !m.paused },
 	"/":         func(m *model) { m.filtering = true },
 }
 
@@ -186,19 +206,6 @@ func (m *model) moveTo(i int) {
 	m.cursor = next
 }
 
-func (m *model) rediscover() {
-	entries, err := m.reload()
-	if err != nil {
-		m.message = "reload failed: " + err.Error()
-		return
-	}
-	m.entries = entries
-	m.cache = map[string]doc{}
-	m.markdown = map[string][]string{}
-	m.applyFilter()
-	m.message = "reloaded"
-}
-
 func (m *model) filterKey(msg tea.KeyMsg) {
 	switch msg.String() {
 	case "enter":
@@ -244,11 +251,12 @@ func (m *model) current() (doc, bool) {
 	if !ok {
 		return doc{}, false
 	}
-	key := string(e.Bucket) + "/" + e.Stem
+	key := entryKey(e)
 	if d, hit := m.cache[key]; hit {
 		return d, true
 	}
 	d := buildDoc(e, m.read, render.Options{Color: true, ASCIIOnly: m.ascii})
+	d.stamp = m.stampOf(e)
 	m.cache[key] = d
 	return d, true
 }

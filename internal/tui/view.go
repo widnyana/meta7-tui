@@ -69,11 +69,11 @@ func joinFitted(lines []string, width int) string {
 
 func (m model) titleBar() string {
 	title := titleStyle.Render("meta7-tui")
-	counts := fmt.Sprintf("%d/%d entries", len(m.visible), len(m.entries))
+	counts := fmt.Sprintf("%d/%d entries · %s", len(m.visible), len(m.entries), m.refreshLabel())
 	if m.w < shortHintWidth {
 		return title + dimStyle.Render("  "+counts)
 	}
-	return title + dimStyle.Render(fmt.Sprintf("  %s · %s", m.root.Harness, counts))
+	return title + dimStyle.Render(fmt.Sprintf("  %s · %s", counts, m.root.Harness))
 }
 
 func (m model) footer() string {
@@ -82,6 +82,9 @@ func (m model) footer() string {
 	}
 	hint := m.hint()
 	if m.w < shortHintWidth {
+		if m.message != "" {
+			return warnStyle.Render(m.message)
+		}
 		return dimStyle.Render(hint)
 	}
 	if m.message != "" {

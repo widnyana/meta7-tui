@@ -40,6 +40,7 @@ type doc struct {
 	implSummary implfile.Summary
 	stateText   string
 	problems    []string
+	stamp       string
 }
 
 func buildDoc(e discover.Entry, read reader, opt render.Options) doc {

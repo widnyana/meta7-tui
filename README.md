@@ -37,8 +37,18 @@ Focus is either the list or the detail pane. The focused pane is highlighted.
 | any | `1`-`4`, `Tab`, `Shift+Tab` | switch tab |
 | any | `/` | filter by name (`Enter` keep, `Esc` clear) |
 | any | `a` | ASCII-only glyphs |
-| any | `R` | rescan |
+| any | `R` | rescan now, re-reading every file |
+| any | `p` | pause or resume auto refresh |
 | any | `q` | quit |
+
+## Auto refresh
+
+The list and the open views refresh every 30 seconds. Only files whose modification time or size changed are re-read, and the selected entry, tab, focus and scroll position stay where they are. The title bar shows the interval and the time of the last refresh. A failed rescan keeps the last good data and says so in the footer.
+
+```
+meta7-tui --refresh 10s   # change the interval
+meta7-tui --refresh 0     # turn it off
+```
 
 ## Small terminals
 

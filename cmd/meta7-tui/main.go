@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 
@@ -17,6 +18,11 @@ func main() {
 }
 
 func run() error {
+	refresh := flag.Duration("refresh", tui.DefaultRefresh, "auto refresh interval, 0 disables")
+	flag.Parse()
+	if *refresh < 0 {
+		return fmt.Errorf("refresh must not be negative: %s", *refresh)
+	}
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -29,6 +35,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	_, err = tea.NewProgram(tui.New(root, entries), tea.WithAltScreen()).Run()
+	_, err = tea.NewProgram(tui.New(root, entries, tui.Config{Refresh: *refresh}), tea.WithAltScreen()).Run()
 	return err
 }
