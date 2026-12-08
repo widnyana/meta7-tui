@@ -1,0 +1,30 @@
+CURRENT_NAME: foras
+MODE: impl
+IMPL_TYPE: code
+COMPLEXITY_GATE: true
+PERF_GATE: false
+
+WAVE 1 → [U_SECTIONED_DELIVERABLE]
+WAVE 1 GATES → [GATE_SECTIONED_DELIVERABLE]
+FINAL → [COMMIT_1]
+EDGES:
+  U_SECTIONED_DELIVERABLE → GATE_SECTIONED_DELIVERABLE
+  GATE_SECTIONED_DELIVERABLE → COMMIT_1
+
+FR_COVERAGE:
+  RPT-F4 → sectioned deliverable HTML/PDF renderer
+  RPT-F5 → field, badge and section differentiation
+  RPT-F6 → preserved existing contracts and self-contained/print output
+
+VERIFIED_INVARIANTS:
+  1. self-contained-html
+  2. print-ready-pdf
+  3. information-differentiation
+  4. existing-test-contracts
+  5. english-only
+  6. no-stubs
+
+WORK_DIRS_REGISTRY:
+  wave_1 → [report/sections.go, report/sections_test.go]
+
+STATUS: wave_1 dispatched

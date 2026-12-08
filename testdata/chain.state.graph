@@ -1,0 +1,101 @@
+GRAPH foras_docsite_runtime
+# mode=impl  impl=.93-docsite-userdocs.impl  created=2026-12-08  all nodes pending (E2)
+u_probe    = impl.subgraph(wave="1", status="pending", model="sonnet", slug="probe")
+u_bun      = impl.subgraph(wave="2", status="pending", model="sonnet", slug="bun")
+u_clean    = impl.subgraph(wave="3", status="pending", model="sonnet", slug="clean")
+u_base     = impl.subgraph(wave="4", status="pending", model="sonnet", slug="base-path")
+u_shell    = impl.subgraph(wave="5", status="pending", model="sonnet", slug="docs-shell")
+u_content  = impl.subgraph(wave="6", status="pending", model="sonnet", slug="content")
+u_shots    = impl.subgraph(wave="7", status="pending", model="sonnet", slug="screenshots")
+u_ci       = impl.subgraph(wave="8", status="pending", model="sonnet", slug="ci-deploy")
+u_run      = impl.gate(wave="9", status="pending", model="sonnet", slug="gate")
+u_docs     = impl.subgraph(wave="10", status="pending", model="sonnet", slug="internal-docs")
+commit     = impl.commit(wave="FINAL", status="pending", model="haiku")
+u_pipeline = impl.gate(wave="FINAL", status="pending", model="sonnet", slug="real-pipeline")
+u_probe -> u_bun -> u_clean -> u_base -> u_shell -> u_content -> u_shots -> u_ci -> u_run -> u_docs -> commit -> u_pipeline
+OPEN.1 = "u_pipeline needs a real GitLab pipeline run (CLAUDE.md: a commit touching .gitlab-ci.yml is validated against a real pipeline). It stays pending until a pipeline result is read from disk after the user pushes."
+OPEN.2 = "Every later feature or UI impl must update docsite/ pages too. Rule added to .prompt-work-impl done-list item 4 in the same session; CLAUDE.md is user-owned and not edited."
+OPEN.3 = "Site URL and indexing: docs are built noindex by default; DOCS_SITE_URL optional. The user mounts the container under /docs/ on their own proxy; proxy rule is documented, not shipped."
+OPEN.4 = "Step 0.4 HALT 2026-12-08: .92-refactor-architecture-merge.state.graph is not terminal (7 nodes, all pending, no status entries). .93 must not start until .92 reaches done/failed/skipped. No node of .93 started, no project file edited."
+OPEN.4 = "superseded 2026-12-08: .93 made standalone (no predecessor check). The halt recorded earlier by a run was correct under the old text."
+OPEN.5 = "git status at start of run: server/chat_controls.go modified by another session; outside every work_dir of impl 93; not touched, never staged by this run (explicit paths only). 2026-12-08T07:34:28Z"
+step0.verified = "state file lists 12 nodes pending; no uncommitted edits inside docsite/, mise.toml, mise.lock, .gitlab-ci.yml, .githooks, Makefile, docker-compose.deploy.yml, docs/  # 2026-12-08T07:34:28Z"
+u_probe.status = "running"   # 2026-12-08T07:34:28Z
+u_probe.decision.D1 = "bun-only: install 587 pkgs 1.7s; astro check 0 err/0 warn 108 files; astro build ok 39 pages; sharp 0.35.4, astro-compress, vendor integration, mdx, astro-icon all work under bun. no node image needed"
+u_probe.decision.D2 = "pins: bun 1.4.5 (mise.lock) -> mise.toml, packageManager, oven/bun:1.4.5(-alpine, pulled), ARG BUN_VERSION; engines.node >=25; node 25 non-LTS noted"
+u_probe.decision.D3 = "nginx image nginxinc/nginx-unprivileged:1.29-alpine pulled (80.1MB)"
+u_probe.decision.D4 = "base: vendor/integration/index.ts:33 overrides astro base with config.yaml SITE.base; trial base /docs + trailingSlash true => 2092 /docs hrefs/srcs, 0 asset leaks; u_base reads DOCS_BASE inside vendor config; remaining root links are demo content"
+u_probe.decision.D5 = "CSP: inline scripts on 39/39 pages (theme script, analytics); move theme script to a file, drop analytics/json-ld"
+u_probe.decision.D6 = "port 8791 free in compose/docs; only mention docs/e2e-deps.md:64 (manual example)"
+u_probe.decision.D7 = "first-run: /setup asks username,email,password(>=8),confirm; login needs Terms acceptance; JWT 7d; no reset flow in UI; FORAS_SETUP_TOKEN absent at HEAD -> never mentioned; terms text mentions licence -> not repeated"
+u_probe.decision.D8 = "config keys: 111 documented, 97 direct + 14 via SCOPEWEAVER_ prefix in code = 111 verified, 0 unverified"
+u_probe.features = "exists=40 routes (39 sidebar + /help), partial=0 (per-claim drop rule in u_content), absent=0; e2e mention: 39/40 (llm-context none)"
+u_probe.seed = "findings/runs/tool-call rows are not API-creatable; seed.mjs API part + disposable-DB SQL (loopback only) -> OPEN.8"
+u_probe.report = "/tmp/claude-1001/s/756224878174/scratchpad/probe-report.md"
+u_probe.probe_worktree = "removed"
+OPEN.6 = "port 8791 appears as a manual example in docs/e2e-deps.md:64; no clash with compose; revisit only if both run together. 2026-12-08T07:38:11Z"
+OPEN.7 = "e2e/sidebar.mjs expected titles are stale vs sidebar-items.ts (e.g. Tool executions vs Tool calls); roles matrix must come from sidebar-items.ts. Outside impl 93 scope. 2026-12-08T07:38:11Z"
+OPEN.8 = "Findings, completed runs and tool-call rows cannot be created through the API; screenshot seed uses SQL on a disposable loopback DB only. Decide in u_shots; if refused, finding/run screenshots are dropped and the guides say so. 2026-12-08T07:38:11Z"
+OPEN.9 = "Probe was run by the coordinator directly (read-only, no file changes); pi-coordinator workers take every unit that writes files. 2026-12-08T07:38:11Z"
+u_probe.status = "done"   # evidence: decisions D1-D8, features table, 111 keys verified, probe worktree removed  2026-12-08T07:38:11Z
+OPEN.5.update = "another session also has docs/prd-chat-controls.md, server/chat_controls_test.go modified; docs/prd-chat-controls.md is not touched by u_docs; commits use explicit paths only. 2026-12-08T07:38:19Z"
+scope.amend.1 = "u_bun work_dirs += docsite/scripts/check-toolchain.mjs (new file; toolchain agreement check required by probe item 2). u_ci work_dirs += docsite/scripts/check-toolchain.mjs (adds Dockerfile ARG + CI image checks). u_bun omits the 'screenshots' script: u_shots adds it with the script it points at (no script to a missing file).  # 2026-12-08T07:38:50Z"
+u_bun.status = "running"   # 2026-12-08T07:38:50Z
+u_bun.attempt1 = "CAPPED: pi bash tool failed 'Bun is not defined' (marketplace guard extension uses Bun.spawn but pi runs on node). Edits written, nothing committed. Fix: node-compatible copy of the same guard at scratchpad/pi-work/guard (same check script, guard stays ON). retry_count=1  # 2026-12-08T07:43:02Z"
+u_bun.retry_count = 1
+OPEN.10 = "pi guard blocks staging docs/**, CLAUDE.md, AGENTS.md: u_clean (docsite/AGENTS.md) and u_docs (docs/**) staging must be done by the coordinator-approved path or the user; decide at those units. 2026-12-08T07:43:02Z"
+OPEN.11 = "plugin bug: eyay-toolkits pi-packages/block-forbidden-git-add .ts uses Bun.spawn; fails under node-hosted pi. Workaround only in scratchpad; plugin not edited. 2026-12-08T07:43:02Z"
+u_bun.status = "done"   commit_sha="8370768"   # gate VERIFIED 622dc30 squashed, landed on main, tree clean  2026-12-08T11:00:00Z
+u_clean.status = "running"
+OPEN.12 = "u_clean cannot replace docsite/AGENTS.md or delete docsite/CLAUDE.md: the git guard forbids staging those names and says never to work around it. Both stay as the template shipped them; the new guidance lives in docsite/README.md. Report at completion; user may decide to replace them by hand. 2026-12-08T11:20:00Z"
+u_clean.attempt1 = "launched via launch.sh with bundled guard, MAXTOOLS=70, gate = bun install --frozen-lockfile && check && build  2026-12-08T11:20:00Z"
+u_clean.retry_count = 1   # attempt1 CAPPED at 70 tools after edits 1-2 (120 staged deletions); continuing with progress note  2026-12-08T11:50:00Z
+u_clean.status = "done"   commit_sha="4f064ae"   # gate VERIFIED 9499edd squashed; 122 files deleted, 7 deps removed, dist 208K; AGENTS.md/CLAUDE.md untouched (OPEN.12)  2026-12-08T12:10:00Z
+u_base.status = "running"
+u_base.attempt1 = "launched, MAXTOOLS=70, gate: install+check+build+bun test+check:dist  2026-12-08T12:30:00Z"
+u_base.retry_count = 1   # attempt1 CAPPED at 70 tools: edits 1-7 done, 2 check-dist tests failing, scripts/README/commit pending; continuing  2026-12-08T13:00:00Z
+u_base.retry_count = 2   # attempt2 CAPPED: check-dist green, scripts+README done; unused imports + gate + commit left  2026-12-08T13:40:00Z
+u_base.retry_count = 3   # attempt3 CAPPED: DOCS_BASE=/ check:dist false positives (checker needs root-base rule); fix + commit pass sent  2026-12-08T14:10:00Z
+u_base.status = "done"   commit_sha="1339a66"   # gate VERIFIED 298a13c squashed; DOCS_BASE/DOCS_SITE_URL/DOCS_INDEXING env is the single source; 17 bun tests pass; dist has 0 root-relative URLs outside base for /docs and /; bun-types 1.4.5 added as devDependency for bun:test types  2026-12-08T14:30:00Z
+u_shell.status = "pending"   # to split into sub-units (s1 content schema + layout, s2 components, s3 search, s4 tokens) because single workers cap at 70 tools
+u_shell.status = "running"   # 4 passes in one worktree: p1 tokens/schema/nav helpers/theme script, p2 layout+routes+header/footer+404+stub pages, p3 components, p4 pagefind search. squash subject: docsite: documentation shell with navigation and search  2026-12-08T15:00:00Z
+u_shell.design_read = "Reading this as: user docs for operators/analysts of a security tool, in the Foras console token set (web/src/app/globals.css) minus its glass/aurora. ENERGY 1 / RHYTHM 1 / MOTION 1."
+u_shell.design.1 = "tokens copied from the web app :root/.dark (background, foreground, primary, muted, border, ring, radius) so docs and console read as one product; reason: one accent, same type of surface"
+u_shell.design.2 = "no gradients/glow/glass/aurora from the web skin: the docs rules forbid them and reading comfort wins over ornament"
+u_shell.design.3 = "ClientRouter (view transitions) removed: no page animation, works with Pagefind, no hydration quirks"
+u_shell.design.4 = "theme init moved to public/theme-init.js (external, blocking in head): lets nginx use script-src 'self' without inline scripts"
+u_shell.p1.attempt1 = "CAPPED at 60 tools; ToggleTheme.astro frontmatter fence missing, gate+commit left; follow-up sent  2026-12-08T15:30:00Z"
+u_shell.p1 = "done in worktree: fac458d VERIFIED (tests pass, roles in schema platform_admin/tenant_admin/analyst/viewer confirmed against tenancy/tenancy.go; the worker's report line listing coder/reviewer/tester/scribe was wrong, the committed code is right)  2026-12-08T16:00:00Z"
+u_shell.p2 = "launched: DocsLayout, routes, home, 404, starter pages, delete template header/footer  2026-12-08T16:00:00Z"
+u_shell.p2.attempt1 = "CAPPED at 65 tools with zero writes: worker explored tailwind typography internals; re-issued with read cap and prose classes decided  2026-12-08T16:40:00Z"
+OPEN.13 = "pi-coordinator driver false positive: when the model request times out (auto_retry_end success=false, 'Request timed out.', empty assistant message, 0 tool calls) the driver settles, gates the UNCHANGED HEAD and reports OUTCOME: VERIFIED with '(no text)'. Seen on u_shell part 2 retry 2026-12-08. A pass that makes no new commit and no tool call must be ERROR, and a continue pass must require HEAD to differ from the HEAD at prompt time. Not fixed here (eyay-toolkits is a separate repo and the user pushes it); the coordinator checks HEAD movement itself. Report to user at completion."
+u_shell.p2.attempt2 = "NOT a worker failure: provider timeout, no tool calls, false VERIFIED; HEAD unchanged fac458d; relaunching same prompt  2026-12-08T17:10:00Z"
+u_ci.status = "running"   # split in two parallel workers (disjoint files): u_ci_a image+nginx+compose service, u_ci_b gitlab-ci+hook+Makefile; two commits instead of the prescribed one (disclosed to user): 'ci: build the docs image and serve it behind nginx', 'ci: test and deploy the docs site'  2026-12-08T17:30:00Z
+speedup = "model benchmark: team-proxy/GLM5.3 4.6-7.4s per trivial call, team-proxy/deepseek-v4 7.8-18s: no model change. levers used: parallel workers on disjoint files, MAXTOOLS 90, prompts with exact edits and read caps  2026-12-08T17:30:00Z"
+u_shell.p2 = "done in worktree: 18b6226 (layout, routes, home, 404, nav) + 62ba728 (starter pages) VERIFIED; review found inline module script on every page (CSP) and duplicate robots meta -> fixed in p3  2026-12-08T18:00:00Z"
+u_shell.p3 = "launched: Callout/Steps/Figure/RoleBadge, copy button, inline-script + duplicate-robots fixes with check-dist rules  2026-12-08T18:00:00Z"
+u_ci_b.status = "done"   commit_sha="507a72d"   # gate VERIFIED 5c7cda6 squashed; test:docsite, deploy:build foras-docs, deploy:verify docs probe after app decision, pre-push docsite step, Makefile targets; scripts/validate-ci.mjs valid; NOT yet run in a real pipeline (u_pipeline pending, user pushes)  2026-12-08T18:30:00Z
+u_ci_a.retry_count = 1   # attempt1 CAPPED at 90: nginx 404 because default.conf had no root directive (my prompt omitted it); follow-up with the fix + proofs  2026-12-08T18:45:00Z
+u_shell.p3.attempt1 = "CAPPED at 90: components and external-script fix written (unstaged), duplicate robots meta remained (astro-seo emits its own); follow-up with exact fix sent  2026-12-08T19:10:00Z"
+u_ci_a.p2 = "bd547bc VERIFIED (image 80.4MB, curls ok, headers ok, indexing variant ok, compose ok); review found absolute redirects point at internal port 8080 and a useless USER root block; follow-up commit requested  2026-12-08T19:40:00Z"
+u_ci_a.status = "done"   commit_sha="5e7708c"   # gate VERIFIED 5d298b4 (2 commits squashed): image 80.4MB, nginx under /docs/, relative redirects, uid 101, read-only, noindex header unless DOCS_INDEXING=true, compose docs service on 127.0.0.1:8791  2026-12-08T20:00:00Z
+u_ci.status = "done"   # u_ci_a + u_ci_b landed as two commits (spec prescribed one)  2026-12-08T20:00:00Z
+OPEN.14 = "guard blocks any path component named 'docs' (docsite/src/content/docs, docsite/src/components/docs). User decision 2026-12-08: they stage those files by hand. u_shell p3 (4 components + 2 about pages) staged by user; a worker commits the staged index in p4 step 0. u_content will add many files under src/content/docs: batch them so the user stages once."
+OPEN.15 = "CSP: pagefind needs WebAssembly; docsite/nginx/default.conf script-src 'self' must become \"script-src 'self' 'wasm-unsafe-eval'\" (landed in 5e7708c). Do it as a small follow-up on main after u_shell lands (the u_shell worktree branched before the nginx file existed)."
+OPEN.16 = "u_shell p3 commit e80661f added two unreviewed 800KB dashboard screenshots (unused); p4 removes them. Review rule: no unreviewed image may land."
+u_shell.p3 = "e80661f VERIFIED but incomplete (guard blocked 6 docs-path files); user staged them; p4 commits them. Metadata.astro now emits one robots meta, inline scripts fixed, check-dist rules added  2026-12-08T21:00:00Z"
+u_shell.p4 = "launched: step0 commit staged files, remove 2 images, pagefind search dialog  2026-12-08T21:00:00Z"
+u_shell.p4.attempt1 = "CAPPED at 100 with all checks green but nothing committed; commit-only pass sent  2026-12-08T21:40:00Z"
+u_shell.status = "done"   commit_sha="20faba8"   # 6 worker commits + user-staged 4a8a3de squashed; full gate on main: install/check/build/49 tests/check:dist pass; worktree+branch removed by land.sh  2026-12-08T22:10:00Z
+u_ci.rework = "nginx CSP needs 'wasm-unsafe-eval' for pagefind (OPEN.15) - do before u_run"
+f_csp.status = "running"   # OPEN.15 nginx CSP wasm-unsafe-eval  2026-12-08T22:20:00Z
+OPEN.17 = "TEMPORARY guard override .pi/block-forbidden-git-add.json (untracked, gitignored) with forbidden_dirs [tmp, secrets] created 2026-12-08 for u_content by the user's choice. It also unprotects top-level docs/ for workers launched with CLAUDE_PROJECT_DIR=/home/wid/workspaces/foras. MUST be deleted right after u_content lands. Audit every content worker diff for any top-level docs/ path."
+u_content.status = "running"   # 6 parallel workers c1 (start here + roles matrix + home), c2 (concepts), c3 (core guides), c4a, c4b (guides), c5 (administration + reference); each own worktree, MAXTOOLS 130, guard override active (OPEN.17); claims files in scratchpad/pi-work/claims/  2026-12-08T23:00:00Z
+u_content.todo = "after landing: c6 = scripts/check-links.mjs + check-content.mjs + wire check-matrix, check-links, check-content into package.json check; then delete .pi/block-forbidden-git-add.json (OPEN.17); then u_shots"
+u_content.attempt1 = "ALL SIX WORKERS CAPPED at 131 tools, ZERO files written (1 read + 130 bash greps each); six empty worktrees and branches removed (verified 0 commits, 0 dirty) 2026-12-08T"
+f_csp.attempt1 = "CAPPED at 26 tools: edits correct but uncommitted, probe container + image leaked; leftovers removed by coordinator; commit pass f_csp2 launched with trap cleanup"
+u_content.next = "relaunch with one-page-per-pass protocol: <=8 reads per page then write then commit; facts pre-collected by coordinator; OPEN.17 override stays until content lands"
+user.scope_change = "user: fix the driver false-VERIFIED itself (previously out of scope) -> add to impl 95 part B; web UI and push stay out"
+content.relaunch = "one page per pass, 28 tool cap, runner /tmp/pi-work/run_slice.sh <slice>, logs /tmp/pi-work/slice-<slice>.log, PI_WORK moved to /tmp/pi-work (old scratchpad retired per environment notice)  2026-12-08"
+content.lesson = "new worktrees branch from current main; a slice worktree created earlier lacks later-landed pages: never tell a worker to read pages that landed after its base. facts-in-prompt works (config-reference, notifications, approvals one pass each)."
+OPEN.18 = "main docsite check fails after eefa108 (mise node 26 vs docsite engines >=25). Earlier slice landings were verified on older bases. fix = unit f_node. Check main combined state after all land."

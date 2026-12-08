@@ -1,0 +1,14 @@
+# impl 96 prepush-speed — state graph (append-only)
+# node | status | evidence
+p_baseline|running|scripts/measure-prepush.sh committed; baseline measurement starting
+p_target|pending|
+p_check|done|red run golang:1.27.4-bookworm -> exit 1 "node missing"; bash -n + shellcheck clean
+p_image|done|foras-ci-base:test 1.58GB; check green (node 26.14.0/go1.27.4/pnpm12.23.0 offline); cached script call 1.25s; node major hook 22 -> image 26 (mise.toml pin); commit pending
+p_hook|pending|
+p_neg|pending|
+p_measure|pending|
+p_ci|pending|
+p_pipeline|pending|
+p_docs|pending|
+commit|pending|
+# predecessors: .51-refactor-ci-base-image = open (no evidence in .harness/done/), .52-refactor-prepush = open; superseded by 96

@@ -1,0 +1,17 @@
+CURRENT_NAME    : foras
+PROJECT_REPO    : /home/wid/workspaces/foras
+MODE            : impl
+IMPL_TYPE       : tests+docs
+WAVE 1          : U_REGRESSION_CONTRACTS
+GATE WAVE 1     : GATE_REGRESSION_CONTRACTS
+FINAL           : COMMIT_1
+STATUS          : wave_1_dispatched
+
+NOTES:
+- main already carries 023af76 (HTTP print-ready assertions + open-items §26)
+  and d2bfadf (body lang); this run adds the remaining report-level contract
+  tests and a §27 addendum for points §26 does not state.
+- renderers (report/html.go, report/sections.go, report/document.go) are
+  read-only in this slice.
+- PG17 test target: postgres://scopeweaver_test@127.0.0.1:15432/<throwaway>
+  with SCOPEWEAVER_PG_DSN/FORAS_PG_DSN unset and FORAS_TEST_DSN set.

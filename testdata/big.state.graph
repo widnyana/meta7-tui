@@ -1,0 +1,35 @@
+GRAPH foras_runtime
+# mode=impl impl=.82-tenant-ghidra.impl migration_next=00071
+U_DB = impl.subgraph(wave="1", status="done", slug="db", work_dirs=["db/migrations","db/tenant_ghidra.go","db/tenant_ghidra_test.go","db/secrets.go"])
+GATE_DB = impl.gate(wave="1", status="pass")
+U_AGENT = impl.subgraph(wave="2", status="done", slug="agent", work_dirs=["agent/tenant.go","agent/tools_ghidra.go"])
+GATE_AGENT = impl.gate(wave="2", status="pass")
+U_MANAGER = impl.subgraph(wave="3", status="done", slug="manager", work_dirs=["server/ghidra_manager.go","server/ghidra_instance.go","server/ghidra_provider.go","server/anoa.go","docker-compose.sandbox.yml","docker-compose.deploy.yml"])
+U_API = impl.subgraph(wave="3", status="done", slug="api", work_dirs=["server/tenant_ghidra_api.go","server/route_policy.go","server/server.go","server/engine.go","server/chat_dispatch.go","server/tenant_admin_api.go"])
+GATE_MANAGER = impl.gate(wave="3", status="pass")
+GATE_API = impl.gate(wave="3", status="pass")
+U_WEB = impl.subgraph(wave="4", status="done", slug="web", work_dirs=["web/src"])
+GATE_WEB = impl.gate(wave="4", status="pass")
+U_DOCS = impl.subgraph(wave="5", status="done", slug="docs", work_dirs=["docs","TODO.md"])
+GATE_DOCS = impl.gate(wave="5", status="pass")
+U_E2E = impl.subgraph(wave="6", status="done", slug="e2e", work_dirs=["server/ghidra_docker_e2e_test.go","e2e/ghidra.mjs"])
+GATE_E2E = impl.gate(wave="6", status="pass")
+GATE_REGRESSION = impl.gate(wave="final", status="pass")
+COMMIT_1 = impl.commit(wave="final", status="pass", sha="40e7cca")
+U_DB -> GATE_DB
+GATE_DB -> U_AGENT
+U_AGENT -> GATE_AGENT
+GATE_AGENT -> U_MANAGER
+GATE_AGENT -> U_API
+U_MANAGER -> GATE_MANAGER
+U_API -> GATE_API
+GATE_MANAGER -> U_WEB
+GATE_API -> U_WEB
+U_WEB -> GATE_WEB
+GATE_WEB -> U_DOCS
+U_DOCS -> GATE_DOCS
+GATE_DOCS -> U_E2E
+U_E2E -> GATE_E2E
+GATE_E2E -> GATE_REGRESSION
+GATE_REGRESSION -> COMMIT_1
+U_DB.status = "running"   # 2026-12-07

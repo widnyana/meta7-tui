@@ -1,0 +1,21 @@
+GRAPH foras_runtime
+# mode=impl
+W1 = impl.subgraph(wave="1", status="pending", work_dirs=["mise.toml","Makefile","scripts/verify.sh","docs/plans/tooling.md","scripts/AGENTS.md","docs/OPS.md"])
+W2 = impl.subgraph(wave="2", status="pending", work_dirs=["**/*.go"])
+GATE1 = impl.gate(wave="1", status="pending")
+GATE2 = impl.gate(wave="2", status="pending")
+COMMIT1 = impl.commit(wave="1", status="pending")
+COMMIT2 = impl.commit(wave="2", status="pending")
+W1 -> GATE1
+GATE1 -> COMMIT1
+COMMIT1 -> W2
+W2 -> GATE2
+GATE2 -> COMMIT2
+W1.status = "running"   # 2026-12-08
+GATE1.status = "done"   # make fmt-check exit 1 pre-reformat; bash -n verify.sh ok
+W1.status = "done"
+COMMIT1.status = "done"   commit_sha="edf9891"
+W2.status = "running"
+GATE2.status = "done"   # fmt-check clean, build/vet/test ok, 329 files
+W2.status = "done"
+COMMIT2.status = "done"   commit_sha="c48f67c"
