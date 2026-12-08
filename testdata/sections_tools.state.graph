@@ -1,0 +1,36 @@
+CURRENT_NAME: foras
+PROJECT_REPO: /home/wid/workspaces/foras
+MODE: impl
+IMPL_TYPE: code
+PRE_RUN_SHA: 53792f9
+MODEL: dgx-bifrost/vllm/DeepSeek-V4.1-Flash-1017 (task tool default)
+
+WAVE 1:
+  U_DB_PROFILES: done (2f0b0b0: migration 00067, db/tool_profiles.go, secret column, owner kind; tests green on PG17)
+  U_SERVER_PROFILES: done (ee913dd: handlers + route policy + plugin test pWrite; tests green)
+  U_ASSEMBLY_PROFILES: done (71dda82: runtime resolution + hostTools plugins; assembly tests green)
+  U_TOOL_VERSION_UI: done (fd48063 backend + 319f888 web + 9a5ca97 async latest/lint: installed tool versions cached, latest checks, admin updates, rawhttp -version; focused tests green; pages + availability smoke green)
+WAVE 1 GATES:
+  GATE_BEH_1: pass (go build/vet green; db/server profile + tool-version tests green; web tsc/biome/node tests/build:static green)
+  GATE_SEC_1: pass (visibility/ownership/plugin sealing/route policy tests green; latest/update plat-only)
+  GATE_RUN_1: pass (embedded binary boot; pages.mjs all roles incl /tools; availability smoke 5/5 versions + admin rawhttp update)
+  GATE_DOCS_1: pass (plan, open-items, tracker, AGENTS updates, tour migrations 00068-00069)
+  COMMIT_1: pass (9f1fa64 docs, 2f0b0b0 db, ee913dd server, 71dda82 assembly, fd48063 tool versions backend, 319f888 web, 4eefa1b docs, 9a5ca97 web refactor, 86fe619 gitignore)
+WAVE 2:
+  U_PROFILES_UI: done (952296d: panel/editor/plugin test + API/types/helpers)
+WAVE 2 GATES:
+  GATE_BEH_2: pass (web layers green; profile UI smoke creates a profile as platform_admin and tenant_admin)
+  GATE_SEC_2: pass (server visibility/ownership tests; UI mirrors pWrite gating)
+  GATE_RUN_2: pass (profiles tab renders for both roles; editor opens and saves)
+  GATE_DOCS_2: pass (tools AGENTS, shared component docs, tours)
+  COMMIT_2: pass (952296d, 319f888)
+FINAL:
+  GATE_REGRESSION: pass with known caveats (fresh PG17: db green; server only TestMgmtFixtureStopsNotifierBeforeNextTest; three agent tests pass alone but fail in shared-DB run order; no feature failure)
+PUSH: pending (owner instruction: NO GIT PUSH)
+
+RETRY_COUNTS:
+  U_DB_PROFILES: 0
+  U_SERVER_PROFILES: 0
+  U_ASSEMBLY_PROFILES: 0
+  U_TOOL_VERSION_UI: 0
+  U_PROFILES_UI: 0

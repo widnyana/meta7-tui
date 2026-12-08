@@ -127,7 +127,14 @@ func Parse(text string) Graph {
 	for _, line := range strings.Split(text, "\n") {
 		b.line(strings.TrimRight(line, "\r"))
 	}
-	return b.finish()
+	g := b.finish()
+	if g.Dialect == DialectRaw {
+		if sg, ok := parseSections(text); ok {
+			sg.Items, sg.Open, sg.Violations = g.Items, g.Open, g.Violations
+			return sg
+		}
+	}
+	return g
 }
 
 func (b *builder) itemStatus(kind, key, status, rest string) {

@@ -1,0 +1,29 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: parse the section-style state graphs (cdp-using-anoa, tools-profiles, w3-ui) and mark entries that still have unfinished work.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.10.state.graph
+SOURCE          : "cdp-using-anoa, tools-profiles, w3-ui, etc: the graph is not rendered correctly" + "also add indicator for impl and graph that still have pending, incomplete, open todo/tasks"
+
+## YOU NEVER
+- edit outside work_dirs; add attribution trailers; write to the scanned .harness/; let a line exceed terminal width; guess completion of impl-only entries
+
+## Work Units
+S1 sections dialect (work_dirs: internal/stategraph/sections.go, internal/stategraph/sections_test.go, internal/stategraph/stategraph.go, testdata/)
+  - "WAVE n:" / "WAVE n GATES:" headings with indented "id: status (note)" entries; KEY: value header lines to Meta
+  - nodes with wave, kind gate/commit, sha, note; edges inferred from wave order (units -> gates -> commit -> next wave); named sections without a wave get unlinked nodes
+  - used only when no other dialect found nodes
+G1 progress indicator (work_dirs: internal/stategraph/progress.go, internal/stategraph/progress_test.go, internal/tui/, README.md)
+  - Progress{Pending,Running,Failed,Open}; Incomplete; marker in list rows (● incomplete, ✗ failed, ✓ complete, blank when no state graph); counts suffix at width >= 80
+  - header "incomplete: ..." or "complete"; "/!" filter for incomplete entries; title bar count
+  - progress computed lazily and cached by file stamp
+GATE
+  - mise run check; foras smoke (startup time bounded); tmux on the three graphs and the list at 110x36 and 40x15
+
+## Commit
+One commit per unit, explicit paths; no attribution trailer.
