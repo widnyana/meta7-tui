@@ -1,0 +1,10 @@
+GRAPH meta7_tui_runtime_11
+# mode=impl  impl=.11.impl  created=2026-12-08  all nodes pending (E2)
+V1 = impl.subgraph(wave="1", status="pending", slug="version-flag", work_dirs=["cmd/meta7-tui/main.go","cmd/meta7-tui/main_test.go","mise.toml","README.md"])
+GATE = impl.gate(wave="2", status="pending", slug="build-and-run")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+V1 -> GATE -> COMMIT
+V1.status = "running"   # 2026-12-08
+V1.status = "done"   commit_sha="bc215a9"   # check green; -version and --version work; dev under go run
+GATE.status = "done"   # mise run install; installed binary reports: meta7-tui bc215a9
+COMMIT.status = "done"   commit_sha="bc215a9"
