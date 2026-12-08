@@ -1,0 +1,13 @@
+GRAPH meta7_tui_runtime_12
+# mode=impl  impl=.12.impl  created=2026-12-08  all nodes pending (E2)
+I1 = impl.subgraph(wave="1", status="pending", slug="inline-sections", work_dirs=["internal/stategraph/sections.go","internal/stategraph/sections_test.go","testdata/","README.md"])
+GATE = impl.gate(wave="2", status="pending", slug="check-smoke-tmux")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+I1 -> GATE -> COMMIT
+I1.status = "running"   # 2026-12-08
+I1b = impl.subgraph(wave="1", status="pending", slug="wave-label", work_dirs=["internal/render/draw.go","internal/render/render_test.go"])   # scope added 2026-12-08: box label wFINAL bug
+I1b.status = "running"   # 2026-12-08
+I1.status = "done"   commit_sha="8f66389"   # check green; fixture from real .43; STATUS/NOTES rules; prose fixture replaces old raw fixture
+I1b.status = "done"   commit_sha="8f66389"   # wFINAL label fixed
+GATE.status = "done"   # foras smoke: 108 entries, 64 drawn; tmux on .43 shows 3 boxes with edges, incomplete 3p; installed
+COMMIT.status = "done"   commit_sha="8f66389"
