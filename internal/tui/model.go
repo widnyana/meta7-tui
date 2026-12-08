@@ -1,0 +1,222 @@
+package tui
+
+import (
+	"os"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/widnyana/meta7-tui/internal/discover"
+	"github.com/widnyana/meta7-tui/internal/render"
+)
+
+const (
+	listWidthMax = 40
+	listWidthMin = 26
+	chromeRows   = 2
+	headerRows   = 4
+	pageStep     = 10
+	columnStep   = 8
+)
+
+type model struct {
+	root      discover.Root
+	entries   []discover.Entry
+	read      reader
+	reload    func() ([]discover.Entry, error)
+	visible   []int
+	cursor    int
+	filter    string
+	filtering bool
+	tab       tab
+	xoff      int
+	yoff      int
+	w, h      int
+	ascii     bool
+	cache     map[string]doc
+	message   string
+}
+
+func New(root discover.Root, entries []discover.Entry) tea.Model {
+	reload := func() ([]discover.Entry, error) { return discover.Entries(root) }
+	return newModel(root, entries, readFile, reload)
+}
+
+func readFile(path string) (string, error) {
+	data, err := os.ReadFile(path)
+	return string(data), err
+}
+
+func newModel(root discover.Root, entries []discover.Entry, read reader, reload func() ([]discover.Entry, error)) model {
+	m := model{root: root, entries: entries, read: read, reload: reload, cache: map[string]doc{}}
+	m.applyFilter()
+	return m
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.w, m.h = msg.Width, msg.Height
+		m.clamp()
+	case tea.KeyMsg:
+		return m.handleKey(msg)
+	}
+	return m, nil
+}
+
+func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	if m.filtering {
+		m.filterKey(msg)
+		return m, nil
+	}
+	if key == "q" || key == "ctrl+c" {
+		return m, tea.Quit
+	}
+	if action, ok := navActions[key]; ok {
+		action(&m)
+		m.clamp()
+	}
+	return m, nil
+}
+
+var navActions = map[string]func(*model){
+	"up":     func(m *model) { m.move(-1) },
+	"k":      func(m *model) { m.move(-1) },
+	"down":   func(m *model) { m.move(1) },
+	"j":      func(m *model) { m.move(1) },
+	"home":   func(m *model) { m.moveTo(0) },
+	"g":      func(m *model) { m.moveTo(0) },
+	"end":    func(m *model) { m.moveTo(len(m.visible) - 1) },
+	"G":      func(m *model) { m.moveTo(len(m.visible) - 1) },
+	"pgup":   func(m *model) { m.yoff -= pageStep },
+	"pgdown": func(m *model) { m.yoff += pageStep },
+	"left":   func(m *model) { m.xoff -= columnStep },
+	"h":      func(m *model) { m.xoff -= columnStep },
+	"right":  func(m *model) { m.xoff += columnStep },
+	"l":      func(m *model) { m.xoff += columnStep },
+	"tab":    func(m *model) { m.setTab((m.tab + 1) % tabCount) },
+	"1":      func(m *model) { m.setTab(tabGraph) },
+	"2":      func(m *model) { m.setTab(tabImpl) },
+	"3":      func(m *model) { m.setTab(tabMermaid) },
+	"4":      func(m *model) { m.setTab(tabRaw) },
+	"a":      func(m *model) { m.toggleASCII() },
+	"R":      func(m *model) { m.rediscover() },
+	"/":      func(m *model) { m.filtering = true },
+}
+
+func (m *model) setTab(t tab) {
+	m.tab = t
+	m.xoff, m.yoff = 0, 0
+}
+
+func (m *model) toggleASCII() {
+	m.ascii = !m.ascii
+	m.cache = map[string]doc{}
+}
+
+func (m *model) move(delta int) { m.moveTo(m.cursor + delta) }
+
+func (m *model) moveTo(i int) {
+	if len(m.visible) == 0 {
+		m.cursor = 0
+		return
+	}
+	next := min(max(i, 0), len(m.visible)-1)
+	if next != m.cursor {
+		m.xoff, m.yoff = 0, 0
+	}
+	m.cursor = next
+}
+
+func (m *model) rediscover() {
+	entries, err := m.reload()
+	if err != nil {
+		m.message = "reload failed: " + err.Error()
+		return
+	}
+	m.entries = entries
+	m.cache = map[string]doc{}
+	m.applyFilter()
+	m.message = "reloaded"
+}
+
+func (m *model) filterKey(msg tea.KeyMsg) {
+	switch msg.String() {
+	case "enter":
+		m.filtering = false
+	case "esc":
+		m.filtering = false
+		m.filter = ""
+		m.applyFilter()
+	case "backspace":
+		if r := []rune(m.filter); len(r) > 0 {
+			m.filter = string(r[:len(r)-1])
+			m.applyFilter()
+		}
+	default:
+		if msg.Type == tea.KeyRunes {
+			m.filter += string(msg.Runes)
+			m.applyFilter()
+		}
+	}
+}
+
+func (m *model) applyFilter() {
+	needle := strings.ToLower(m.filter)
+	m.visible = m.visible[:0]
+	for i, e := range m.entries {
+		if needle == "" || strings.Contains(strings.ToLower(e.Stem), needle) {
+			m.visible = append(m.visible, i)
+		}
+	}
+	m.cursor = min(m.cursor, max(len(m.visible)-1, 0))
+	m.xoff, m.yoff = 0, 0
+}
+
+func (m *model) selected() (discover.Entry, bool) {
+	if len(m.visible) == 0 {
+		return discover.Entry{}, false
+	}
+	return m.entries[m.visible[m.cursor]], true
+}
+
+func (m *model) current() (doc, bool) {
+	e, ok := m.selected()
+	if !ok {
+		return doc{}, false
+	}
+	key := string(e.Bucket) + "/" + e.Stem
+	if d, hit := m.cache[key]; hit {
+		return d, true
+	}
+	d := buildDoc(e, m.read, render.Options{Color: true, ASCIIOnly: m.ascii})
+	m.cache[key] = d
+	return d, true
+}
+
+func (m model) listWidth() int {
+	return min(max(m.w/3, listWidthMin), listWidthMax)
+}
+
+func (m model) viewport() (width, height int) {
+	return max(m.w-m.listWidth()-3, 1), max(m.h-chromeRows-headerRows, 1)
+}
+
+func (m *model) clamp() {
+	d, ok := m.current()
+	if !ok {
+		m.xoff, m.yoff = 0, 0
+		return
+	}
+	vw, vh := m.viewport()
+	lines := d.lines(m.tab)
+	widest := 0
+	for _, l := range lines {
+		widest = max(widest, ansi.StringWidth(l))
+	}
+	m.yoff = min(max(m.yoff, 0), max(len(lines)-vh, 0))
+	m.xoff = min(max(m.xoff, 0), max(widest-vw, 0))
+}

@@ -304,7 +304,7 @@ func describe(it layout.Item, n stategraph.Node) placed {
 	if l := utf8.RuneCountInString(detail); l > inner {
 		inner = l
 	}
-	return placed{item: it, w: inner + 4, lines: [2]string{id, detail}, status: statusClass(n.Status)}
+	return placed{item: it, w: oddWidth(inner + 4), lines: [2]string{id, detail}, status: statusClass(n.Status)}
 }
 
 func truncate(s string, limit int) string {
@@ -478,4 +478,11 @@ func (c *canvas) render(opt Options) []string {
 		lines[y] = strings.TrimRight(out.String(), " ")
 	}
 	return lines
+}
+
+func oddWidth(w int) int {
+	if w%2 == 0 {
+		return w + 1
+	}
+	return w
 }

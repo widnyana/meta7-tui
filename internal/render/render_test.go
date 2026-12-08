@@ -16,10 +16,10 @@ const pair = "A = x.y(status=\"done\")\nB = x.y(status=\"pending\")\nA -> B\n"
 func TestDrawPairGolden(t *testing.T) {
 	got := strings.Join(Draw(parse(pair), Options{}).Lines, "\n")
 	want := strings.Join([]string{
-		"  ┌──────┐",
-		"  │ A    │",
-		"  │ done │",
-		"  └───┬──┘",
+		"  ┌───────┐",
+		"  │ A     │",
+		"  │ done  │",
+		"  └───┬───┘",
 		"      │",
 		"      ▼",
 		" ┌─────────┐",

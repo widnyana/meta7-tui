@@ -1,0 +1,157 @@
+package tui
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/widnyana/meta7-tui/internal/discover"
+	"github.com/widnyana/meta7-tui/internal/implfile"
+	"github.com/widnyana/meta7-tui/internal/render"
+	"github.com/widnyana/meta7-tui/internal/stategraph"
+)
+
+type reader func(path string) (string, error)
+
+type tab int
+
+const (
+	tabGraph tab = iota
+	tabImpl
+	tabMermaid
+	tabRaw
+	tabCount
+)
+
+func (t tab) label() string {
+	return [...]string{"1 Diagram", "2 Impl", "3 Mermaid", "4 Raw"}[t]
+}
+
+type doc struct {
+	entry       discover.Entry
+	graph       stategraph.Graph
+	diagram     render.Diagram
+	mermaid     string
+	implText    string
+	implSummary implfile.Summary
+	stateText   string
+	problems    []string
+}
+
+func buildDoc(e discover.Entry, read reader, opt render.Options) doc {
+	d := doc{entry: e}
+	if e.State != "" {
+		text, err := read(e.State)
+		if err != nil {
+			d.problems = append(d.problems, "state graph: "+err.Error())
+		} else {
+			d.stateText = text
+			d.graph = stategraph.Parse(text)
+			d.diagram = render.Draw(d.graph, opt)
+			d.mermaid = render.Mermaid(d.graph)
+		}
+	}
+	if e.Impl != "" {
+		text, err := read(e.Impl)
+		if err != nil {
+			d.problems = append(d.problems, "impl: "+err.Error())
+		} else {
+			d.implText = text
+			d.implSummary = implfile.Summarize(text)
+		}
+	}
+	return d
+}
+
+func (d doc) summaryLine() string {
+	if d.entry.State == "" {
+		return "no state graph for this impl"
+	}
+	g := d.graph
+	if g.Dialect == stategraph.DialectRaw {
+		return "state graph has no parseable nodes (raw)"
+	}
+	counts := map[string]int{}
+	for _, n := range g.Nodes {
+		label := n.RawStat
+		if n.Status != stategraph.StatusUnknown {
+			label = string(n.Status)
+		}
+		if label == "" {
+			label = "?"
+		}
+		counts[label]++
+	}
+	keys := make([]string, 0, len(counts))
+	for k := range counts {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%d %s", counts[k], k))
+	}
+	line := fmt.Sprintf("%s · %d nodes (%s) · open %d · violations %d", g.Dialect, len(g.Nodes), strings.Join(parts, ", "), len(g.Open), len(g.Violations))
+	if g.Inferred {
+		line += " · edges inferred"
+	}
+	return line
+}
+
+func (d doc) lines(t tab) []string {
+	var out []string
+	switch t {
+	case tabGraph:
+		out = d.graphLines()
+	case tabImpl:
+		out = textLines(d.implText, "no impl file for this state graph")
+	case tabMermaid:
+		out = textLines(d.mermaidOrEmpty(), "no nodes to export")
+	default:
+		out = textLines(d.stateText, "no state graph file")
+	}
+	return append(append([]string{}, problemLines(d.problems)...), out...)
+}
+
+func (d doc) mermaidOrEmpty() string {
+	if len(d.graph.Nodes) == 0 {
+		return ""
+	}
+	return d.mermaid
+}
+
+func (d doc) graphLines() []string {
+	if d.entry.State == "" {
+		return []string{"no state graph file for this impl"}
+	}
+	if len(d.graph.Nodes) == 0 {
+		return append([]string{"no nodes could be parsed; showing the file as written", ""}, textLines(d.stateText, "")...)
+	}
+	out := append([]string{}, d.diagram.Lines...)
+	out = append(out, "")
+	out = append(out, d.diagram.Back...)
+	for _, o := range d.graph.Open {
+		out = append(out, "OPEN "+o)
+	}
+	for _, v := range d.graph.Violations {
+		out = append(out, "VIOLATION "+v)
+	}
+	return out
+}
+
+func problemLines(problems []string) []string {
+	out := make([]string, len(problems))
+	for i, p := range problems {
+		out[i] = "! " + p
+	}
+	return out
+}
+
+func textLines(text, empty string) []string {
+	if text == "" {
+		return []string{empty}
+	}
+	text = strings.ReplaceAll(text, "\r", "")
+	text = strings.ReplaceAll(text, "\t", "    ")
+	return strings.Split(strings.TrimRight(text, "\n"), "\n")
+}

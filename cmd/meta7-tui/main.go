@@ -1,0 +1,34 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/widnyana/meta7-tui/internal/discover"
+	"github.com/widnyana/meta7-tui/internal/tui"
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "meta7-tui:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	root, err := discover.FindRoot(cwd)
+	if err != nil {
+		return fmt.Errorf("%w (searched upward from %s)", err, cwd)
+	}
+	entries, err := discover.Entries(root)
+	if err != nil {
+		return err
+	}
+	_, err = tea.NewProgram(tui.New(root, entries), tea.WithAltScreen()).Run()
+	return err
+}
