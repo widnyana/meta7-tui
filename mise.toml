@@ -47,7 +47,7 @@ run = "go run ./cmd/meta7-tui"
 
 [tasks.build]
 description = "Build the production binary into bin/meta7-tui"
-run = "go build -trimpath -ldflags='-s -w' -o bin/meta7-tui ./cmd/meta7-tui"
+run = "go build -trimpath -ldflags=\"-s -w -X main.version=$(git describe --tags --always --dirty)\" -o bin/meta7-tui ./cmd/meta7-tui"
 
 [tasks.install]
 description = "Build the production binary and install it to $HOME/.local/bin, replacing any existing copy"

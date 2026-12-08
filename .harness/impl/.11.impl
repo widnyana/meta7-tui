@@ -1,0 +1,22 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: add a -version flag.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+STATE_FILE      : .harness/impl/.11.state.graph
+SOURCE          : "meta7-tui -version -> flag provided but not defined: -version"
+
+## YOU NEVER
+- edit outside work_dirs; add attribution trailers
+
+## Work Units
+V1 version flag (work_dirs: cmd/meta7-tui/main.go, cmd/meta7-tui/main_test.go, mise.toml, README.md)
+  - -version / --version prints "meta7-tui <version>" and exits 0; version is stamped at build by ldflags from `git describe --tags --always --dirty`; plain `go build` shows "dev"
+GATE
+  - mise run check; mise run build; bin/meta7-tui -version prints a git-derived version; go run prints dev
+
+## Commit
+One commit, explicit paths; no attribution trailer.

@@ -98,7 +98,7 @@ Tools are pinned in `mise.toml`.
 
 ```
 mise run dev      # run from source
-mise run build    # production binary at bin/meta7-tui
+mise run build    # production binary at bin/meta7-tui (version stamped from git describe)
 mise run install  # build, then install to $HOME/.local/bin/meta7-tui (replaces any existing copy)
 mise run check    # gofumpt, go vet, golangci-lint, cyclomatic complexity (max 15), tests
 ```
