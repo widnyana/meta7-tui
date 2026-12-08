@@ -1,0 +1,90 @@
+GRAPH foras_shared_browser_tenancy_runtime
+# mode=impl  impl_type=code  phase=plan-only
+# stem=shared-browser-tenancy  created=2026-12-07
+X_core      = wave.explore(wave="X1", status="pending", model="haiku", slug="core")
+X_access    = wave.explore(wave="X1", status="pending", model="haiku", slug="access")
+X_tenancy   = wave.explore(wave="X1", status="pending", model="haiku", slug="tenancy")
+X_surface   = wave.explore(wave="X1", status="pending", model="haiku", slug="surface")
+DESIGN      = wave.design(wave="X2", status="pending", model="main", output="design graph in reply + impl file")
+IMPL_WRITE  = wave.impl_prompt(wave="X3", status="pending", output=".harness/impl/.shared-browser-tenancy.impl")
+X_core -> DESIGN
+X_access -> DESIGN
+X_tenancy -> DESIGN
+X_surface -> DESIGN
+DESIGN -> IMPL_WRITE
+X_core.status = "running"
+X_access.status = "running"
+X_tenancy.status = "running"
+X_surface.status = "running"
+OPEN.1 = "shared-browser off-message in web/src/app/(main)/function/browser/page.tsx:300 is stale vs anoa/Playwright seed"
+X_access.status = "done"   # report received 2026-12-07; findings: status/stream/control/input have no tenant check; single process-wide Chromium; CDP proxy token reaches the one shared target set; Ensure() can restart browser across scopes. UNVERIFIED: tenancy perm map, ListMCP tenant filter, web UI gating
+REQ.1 ="hard isolation: tenant A must not see data, sessions, activities, or anything of tenants B, C, D... (cookies, tabs, screenshots, downloads, live view, CDP targets, locks, ask_operator, logs, API listings). Becomes invariant tenant-isolation in the impl; every gate must include a negative cross-tenant test. 2026-12-07"
+X_core.status = "done"   # report received 2026-12-07; one Chromium per server, global operator flag + single lease, pages registry has no owner tag, profile dir per scope but scope has no tenant
+REQ.2 = "improve and upgrade all RBAC related to this task (user, mid-turn 2026-12-07): route policies, role-to-permission map, platform_admin vs tenant roles, operator take-over rights, per-tenant feature enablement"
+X_rbac = wave.explore(wave="X1", status="running", model="haiku", slug="rbac")
+X_rbac -> DESIGN
+X_tenancy.status = "done"   # report received 2026-12-07; roles platform_admin/tenant_admin/analyst/viewer in tenancy/tenancy.go; tenant via X-Foras-Tenant + TenantMembership; browser_sessions + anoa per-run pattern reusable; no per-tenant quotas exist; RunInfo carries no tenant (resolve via TaskReportMeta)
+X_surface.status = "done"   # report received 2026-12-07; UI page uses client canUser perms; sidebar entry has no role gating (UNCERTAIN); docs/gaps.md:246-250 stale; TODO.md:55-61 records process-wide browser as deliberate v1 boundary (this task supersedes it); cross-tenant task_id guard untested because apiTestServer has s.m nil
+OPEN.3 = "docs/gaps.md section 5.3 says per-run headless browser only; contradicts landed feature 3b1363e"
+OPEN.4 = "TODO.md:55-61 lists process-wide shared browser as deliberate v1 boundary; this impl moves it to TODO_COMPLETED.md when landed"
+X_rbac.status = "done"   # report received 2026-12-07; 4 roles + 11 perms, DB-backed RoleStore (00035) with built-in fallback, web mirror permissions.ts, X-Foras-Tenant never sent by web, no tenant_settings table, no audit for take/release, platform_admin has TenantID 0 and 403s with the tenant header
+DESIGN.status = "done"   # design graph rendered in reply; decisions D1..D8 recorded in the impl file
+IMPL_WRITE.status = "running"
+OPEN.5 = "chat/session-only runs (no task) have no resolved tenant path; impl fails closed to private headless browser; confirm in U_GUARD_TENANT"
+OPEN.6 = "custom roles in RoleStore cannot authenticate (Role.Valid rejects them): inconsistent, out of scope, noted for TODO.md"
+IMPL_WRITE.status = "done"   # .shared-browser-tenancy.impl written (694 lines), validated: required sections present, 0 TBD/SPEC_NEEDED, 0 harness back-references, 6 envelopes; no project source edited
+W1_U_RBAC_FOUNDATION.status = "pending"
+W2_U_POOL.status = "pending"
+W3_U_API_TENANT.status = "pending"
+W3_U_GUARD_TENANT.status = "pending"
+W4_U_CONTAINER_RUNTIME.status = "pending"
+W5_U_WEB_DOCS.status = "pending"
+FINAL_GATE_INTEGRATION.status = "pending"
+REQ.3 = "one Chromium per tenant, lazy start (user, 2026-12-07): added as D9 and invariant one-chromium-lazy in the impl; U_POOL and GATE_RUN extended"
+OPEN.7 = "idle shutdown of a tenant Chromium is not in this slice; started instances stay until tenant disable, manual stop, or server shutdown"
+OPEN.2 = "CLAUDE.md requires pi-coordinator for explore/implement verbs; user overrode exploration to Haiku subagents; implementation phase must go through pi-coordinator"
+REQ.4 = "rename shared browser to tenant browser (user, 2026-12-07): D10 + wave w0 U_RENAME added; deprecated aliases for old flag/env for one release"
+REQ.5 = "user asked how a tenant triggers the browser: D11 usage flows U1 operator start, U2 agent attach at run assembly, U3 enablement; status route reports enabled/serverFlag/started/mode; tenant toggle route added to U_API_TENANT"
+W0_U_RENAME.status = "pending"
+X_ua.status = "done"   # codebase report received 2026-12-07: no browser UA setting exists; sharedBrowserArgs never emits --user-agent and tests assert it (sharedbrowser_test.go:159,207); sharedBrowserMCPArgs strips --user-agent/--device (guard.go:62); no Emulation/Network setUserAgentOverride anywhere; CDP overrides are per-session so playwright-mcp sessions via cdpProxy need hook or launch flag; existing config task_user_agents + FORAS_TARGET_USER_AGENT + intercept assessment UA "FORAS-Assessment/1.0 (engagement=...)" for scanner traffic (docs/scanner-user-agent.md says browser traffic is outside that phase and UA is not used for authorization); no client-hints/Accept-Language consistency handling
+REQ.6 = "add user-agent spoofing to the tenant browser impl; use latest commonly used UAs per Dec 2026 (web research by haiku agent a5b4a34d57f36a42f pending)"
+X_ua_web.status = "running"
+X_ua_web.status = "done"   # web research received 2026-12-07 (StatCounter Nov 2026, Edge 158.0.4370.61 on 2026-12-03, Firefox 161.0/161.0.1, ESR 153.8.0; Chrome stable, Safari minor, iOS token, Samsung UNVERIFIED)
+UA_DESIGN.status = "done"   # D12 + invariant ua-consistent + FR-8 + unit U_USER_AGENT (wave w4) added to the impl; presets with unverified versions are RESOLVE-or-drop at implementation time
+W4_U_USER_AGENT.status = "pending"
+OPEN.8 = "Chrome stable version, Safari current minor/27 status, iOS frozen token, Samsung Browser UA token not verified by research; worker rechecks named sources before shipping those presets"
+OPEN.9 = "UA spoofing hides browser testing from target-side UA identification; scanner traffic keeps FORAS-Assessment UA; docs/gaps.md 282-299 is stale against docs/scanner-user-agent.md"
+OPEN.10 = "web client never sends X-Foras-Tenant: a user with several tenant memberships always acts in the home tenant; tenant switching for this feature is not designed in this slice"
+OPEN.11 = "RBAC sweep residuals outside this feature (routes where tenant scoping lives only in the handler: POST /api/skills, MCP tools/refresh, side-questions, chat upload, tool-profiles active, target-gate exemption, traffic blob/exchange; hard-coded role names in chat_controls.go and users_api.go; no audit for user/role/membership changes) are not covered; move to TODO.md when this slice lands"
+REVIEW.1 = "plan complete, implementation not started; SSE recheck extended to include browser:view grant 2026-12-07"
+DEVIATION.1 = "user-approved 2026-12-07: implement in this instance, not through pi-coordinator (pi broken; omp-meta7-ds not a drop-in); CLAUDE.md pi-coordinator rule overridden by explicit user instruction"
+DEVIATION.2 = "user-approved: docs/ may be staged except docs/plans/** (slice-tracker.md staged by the user); guard config .pi/block-forbidden-git-add.json created for the job and removed after"
+P0 = impl.subgraph(wave="P0", status="running", slug="preconditions", work_dirs=[".pi/block-forbidden-git-add.json"])
+P0.status = "running"   # 2026-12-07
+REQ.7 = "user 2026-12-07: other agents work in this directory; never touch, stage, stash, reset, or reformat their files; stage explicit paths only; run gofmt/sed only on this unit's files; check git status before each commit; report breakage caused by their edits instead of fixing"
+CONCURRENT.1 = "report/document.go, report/html.go, report/html_test.go modified by another session at 2026-12-07; unrelated to this impl"
+P0.status = "done"   # guard config .pi/block-forbidden-git-add.json created (gitignored via .pi/); throwaway postgres container pi-gate-pg on 127.0.0.1:15432 ready (user scopeweaver_test, db scopeweaver_test_dev); baseline go build ./... and go vet ./... clean at c8f6ead; core.hooksPath=.githooks  # 2026-12-07
+W0_U_RENAME.status = "running"   # 2026-12-07
+W0_U_RENAME.status = "done"   # 32 files; git mv 13 files, renamed identifiers/flags/env/docs; deprecated aliases in cmd/foras/tenantbrowser_alias.go with 5-case test; gates: go build+vet clean, gofmt clean, full go test per package on fresh DBs pass (first shared-DB run showed state-pollution failures in db/intercept/server that passed on fresh DBs), web tsc clean, biome errors only organizeImports fixed, pnpm test 139/139, build:static ok, 0 docs/plans paths staged; e2e smoke deferred to w5/final  # 2026-12-07
+COMMIT_w0.status = "done"   commit_sha="5df9b1f"   # 2026-12-07
+W0_U_RENAME.commit_sha = "5df9b1f"
+W1_U_RBAC_FOUNDATION.status = "running"   # 2026-12-07
+W1_U_RBAC_FOUNDATION.scope_add = "locale/db.go (register 3 error templates required by db TestDatabaseErrorTemplateCoverage)"   # 2026-12-07
+W1_U_RBAC_FOUNDATION.status = "done"   commit_sha="d36df84"   # gates: go build/vet clean, tenancy+db+locale tests pass on fresh DB (parity test includes 4 new perms, cross-tenant audit/settings tests), pnpm test 139/139, tsc+biome clean, 0 docs/plans paths  2026-12-07
+COMMIT_w1.status = "done"
+W2_U_POOL.status = "pending"
+W2_U_POOL.status = "running"   # 2026-12-07; interim: default runtime stays process until w4 ships container; enablement-flag check on agent path lands in w3 with the API
+W2_U_POOL.status = "done"   commit_sha="e46ccc8,68b6ab8,449d2ce"   # gates: go vet ./... clean, server/cmd/agent tests pass on fresh DB after locale count fix, pool tests (lazy, isolation, cap, process refusal, token cross-reject)  2026-12-07
+W2_U_POOL.deviation = "browserRuntime interface is Admit-only; process launch stays in tenantBrowser; default runtime stays process until w4 adds container; API handlers resolve tenant from principal now, permissions/404/audit/flag check land in w3"
+W3_U_API_TENANT.status = "pending"
+W3_U_API_TENANT.status = "done"   commit_sha="b2c72da..b02892d"   # gates: vet clean, server/db/tenancy/cmd tests pass on fresh DB; cross-tenant API tests (status/control/input 409 w/o leak, roles, platform 404, metadata-only platform list, stream recheck)  2026-12-07
+W3_U_GUARD_TENANT.status = "done"   # holder keys stay per-instance (task ids unique, leases per instance), tenant resolved via TaskTenant in browserForRun, disabled/cap/chat fall back via pool.For errors  2026-12-07
+W4_U_CONTAINER_RUNTIME.status = "pending"
+W4_U_CONTAINER_RUNTIME.status = "done"   commit_sha="d16bb3b,f9d54bc"   # image_decision=new-image (Dockerfile.tbrowser); CDP over container stdio (no port/token); live two-tenant integration passed; deviation: no boot reconcile needed (--rm + stdin EOF ends Chromium); anoa helper extraction = containerRunArgs (anoa tests green)  2026-12-07
+W4_U_USER_AGENT.status = "running"
+W4_U_USER_AGENT.status = "done"   commit_sha="311e9ff,f0dd682,5f93c45"   # PRESETS_SHIPPED chrome-win,chrome-mac,chrome-android,edge-win,firefox-win,firefox-linux,firefox-mac (verifiedAt 2026-12-07); PRESETS_DROPPED safari-mac,safari-iphone,samsung (versions unverified, OPEN.8); PROXY_HOOK=reliable-by-discovery (server attaches every new tab via Target discovery, live probe passed incl. Sec-CH-UA headers); live probe chrome-win+firefox-win pass  2026-12-07
+W5_U_WEB_DOCS.status = "running"
+W5_U_WEB_DOCS.status = "running_validation"   commits="e6be8ed,400d603,26470ca,e409064"  # docs/plans untouched; TODO moved to TODO_COMPLETED  2026-12-07
+W5_U_WEB_DOCS.status = "done"   # tsc, biome(only pre-existing warnings), pnpm test 141/141, build:static, e2e sidebar+pages ALL PASS on embedded binary
+GATE_INTEGRATION.status = "done"   # two-tenant live matrix on container runtime: LEAKS 0, FAILS 0 (24 checks); full go test ./... exit 0 on fresh DB; 0 docs/plans paths in 5df9b1f^..HEAD  2026-12-07
+CLEANUP.status = "done"   # guard config removed, throwaway PG container removed, no tbrowser containers left

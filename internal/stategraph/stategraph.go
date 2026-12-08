@@ -37,6 +37,17 @@ type Node struct {
 	SHA     string
 	Retries string
 	Note    string
+
+	WorkDirs []string
+	Evidence string
+	History  []Update
+}
+
+type Update struct {
+	Status   string
+	SHA      string
+	Evidence string
+	Note     string
 }
 
 type Edge struct {
@@ -73,6 +84,8 @@ var (
 	tableLine     = regexp.MustCompile(`^(` + idPattern + `)\|([A-Za-z_]+)\|(.*)$`)
 	graphLine     = regexp.MustCompile(`^GRAPH\s+(\S+)`)
 	attrPair      = regexp.MustCompile(`([A-Za-z_]\w*)\s*=\s*"([^"]*)"`)
+	workDirsAttr  = regexp.MustCompile(`work_dirs\s*=\s*\[(.*?)\]`)
+	quoted        = regexp.MustCompile(`"([^"]*)"`)
 	idOnly        = regexp.MustCompile(`^` + idPattern + `$`)
 	arrowSplitter = regexp.MustCompile(`\s*(?:->|→)\s*`)
 )
@@ -148,16 +161,35 @@ func (b *builder) definition(id, kind, attrs string) {
 	for _, pair := range attrPair.FindAllStringSubmatch(attrs, -1) {
 		setField(n, pair[1], pair[2])
 	}
+	if m := workDirsAttr.FindStringSubmatch(attrs); m != nil {
+		for _, q := range quoted.FindAllStringSubmatch(m[1], -1) {
+			n.WorkDirs = append(n.WorkDirs, q[1])
+		}
+	}
+	if n.RawStat != "" {
+		n.History = append(n.History, Update{Status: n.RawStat, SHA: n.SHA, Evidence: n.Evidence})
+	}
 }
 
 func (b *builder) update(id, field, value, rest string) {
 	n := b.node(id)
 	setField(n, field, value)
+	up := Update{Status: value}
 	for _, pair := range attrPair.FindAllStringSubmatch(stripComment(rest), -1) {
 		setField(n, pair[1], pair[2])
+		switch pair[1] {
+		case "commit_sha", "sha":
+			up.SHA = pair[2]
+		case "evidence":
+			up.Evidence = pair[2]
+		}
 	}
-	if note := commentOf(rest); note != "" {
-		n.Note = note
+	up.Note = commentOf(rest)
+	if up.Note != "" {
+		n.Note = up.Note
+	}
+	if field == "status" {
+		n.History = append(n.History, up)
 	}
 }
 
@@ -166,6 +198,7 @@ func (b *builder) row(id, status, note string) {
 	n := b.node(id)
 	setField(n, "status", status)
 	n.Note = strings.TrimSpace(note)
+	n.History = append(n.History, Update{Status: status, Note: n.Note})
 }
 
 func (b *builder) chain(line string) {
@@ -231,6 +264,8 @@ func setField(n *Node, field, value string) {
 		n.SHA = value
 	case "retry_count":
 		n.Retries = value
+	case "evidence":
+		n.Evidence = value
 	}
 }
 

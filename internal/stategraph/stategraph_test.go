@@ -3,6 +3,7 @@ package stategraph
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -114,5 +115,61 @@ func TestViolationAndOpenTracked(t *testing.T) {
 	g := Parse("A = impl.subgraph(status=\"pending\")\nOPEN.1 = \"leak\"\nviolation.1 = \"E1 late\"\n")
 	if len(g.Open) != 1 || len(g.Violations) != 1 {
 		t.Fatalf("open=%d violations=%d", len(g.Open), len(g.Violations))
+	}
+}
+
+func TestNodeWorkDirsAndHistory(t *testing.T) {
+	g := load(t, "fbp.state.graph")
+	w1, _ := g.Node("W1")
+	if len(w1.WorkDirs) != 6 || w1.WorkDirs[0] != "mise.toml" {
+		t.Fatalf("work_dirs = %v", w1.WorkDirs)
+	}
+	var statuses []string
+	for _, h := range w1.History {
+		statuses = append(statuses, h.Status)
+	}
+	if strings.Join(statuses, ",") != "pending,running,done" {
+		t.Fatalf("history = %v", statuses)
+	}
+	c2, _ := g.Node("COMMIT2")
+	last := c2.History[len(c2.History)-1]
+	if last.Status != "done" || last.SHA != "c48f67c" {
+		t.Fatalf("commit history = %+v", c2.History)
+	}
+	gate1, _ := g.Node("GATE1")
+	if gate1.History[len(gate1.History)-1].Note == "" {
+		t.Fatalf("gate note missing: %+v", gate1.History)
+	}
+}
+
+func TestEvidenceAttributeOnUpdate(t *testing.T) {
+	g := load(t, "plan.state.graph")
+	h0, ok := g.Node("H0")
+	if !ok || h0.Kind != "wave.housekeeping" || h0.Wave != "0" {
+		t.Fatalf("H0 = %+v", h0)
+	}
+	if !strings.Contains(h0.Evidence, "91 files moved") {
+		t.Fatalf("evidence = %q", h0.Evidence)
+	}
+	last := h0.History[len(h0.History)-1]
+	if last.Status != "done" || last.Evidence == "" {
+		t.Fatalf("history = %+v", h0.History)
+	}
+}
+
+func TestPipeTableRowsRecordHistory(t *testing.T) {
+	g := load(t, "table.state.graph")
+	n, _ := g.Node("p_check")
+	if len(n.History) != 1 || n.History[0].Status != "done" {
+		t.Fatalf("history = %+v", n.History)
+	}
+}
+
+func TestShapeVariantsParseWithoutPanic(t *testing.T) {
+	for _, name := range []string{"plan.state.graph", "tenancy.state.graph", "big.state.graph", "chain.state.graph"} {
+		g := load(t, name)
+		if len(g.Nodes) == 0 {
+			t.Fatalf("%s parsed no nodes", name)
+		}
 	}
 }
