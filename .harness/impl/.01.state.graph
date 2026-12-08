@@ -14,3 +14,14 @@ COMMIT.W1 = "done"   commit_sha="026ebf3"
 W2.status = "running"   # 2026-12-08
 W1.commit_sha = "026ebf3"   # supersedes the malformed COMMIT.W1 line above
 W2.status = "done"   commit_sha="6ea1368"   # gofmt clean, vet ok, 9 parser tests over real fixtures
+W3.status = "running"   # 2026-12-08
+W3.status = "done"   commit_sha="0ccfce0"   # gofmt clean, vet ok, 7 layout tests
+W4.status = "running"   # 2026-12-08
+W7 = impl.subgraph(wave="4b", status="pending", slug="mise-tasks", work_dirs=["mise.toml",".golangci.yml"])   # added 2026-12-08: user asked for mise instead of Makefile
+W4 -> W7 -> W5
+violation.1 = "attribution: commits carried Co-Authored-By trailers against user instruction; stripped via filter-branch 2026-12-08; earlier commit_sha values in this file predate the rewrite, current shas via git log"
+W7.status = "running"   # 2026-12-08
+W3.commit_sha = "e440eb7"   # post-rewrite sha
+W4.status = "done"   commit_sha="63b924d"   # 8 render tests, golden pair diagram, every fixture draws
+W7.status = "done"   commit_sha="75f7760"   # mise run check: fmt-check, vet, lint 0 issues, cyclo<=15, tests all green
+W5.status = "running"   # 2026-12-08

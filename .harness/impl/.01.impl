@@ -28,6 +28,9 @@ W4 draw+mermaid (work_dirs: internal/render/)
   - mermaid flowchart source as export view
 W5 tui (work_dirs: internal/tui/, cmd/meta7-tui/)
   - list, detail (impl summary + drawn graph), raw, mermaid, scroll both axes, filter, rediscover
+W7 mise tasks (work_dirs: mise.toml, .golangci.yml)
+  - mise.toml pins go, gofumpt, golangci-lint, gocyclo; tasks: fmt, fmt-check, vet, lint, cyclo, check, dev (run), build (prod: trimpath, stripped, CGO off)
+  - no Makefile (user decision)
 W6 verify+docs (work_dirs: README.md)
   - gates below
 
@@ -35,7 +38,7 @@ W6 verify+docs (work_dirs: README.md)
 gofmt -l; go vet ./...; go test ./...; run against /home/wid/workspaces/foras to render every real state graph without error
 
 ## Commit
-One commit per unit, explicit paths; Co-Authored-By trailer per session attribution.
+One commit per unit, explicit paths; never add Co-Authored-By or any attribution trailer (user decision).
 
 ## Completion
 All units done with SHAs in STATE_FILE; every foras state graph renders.
