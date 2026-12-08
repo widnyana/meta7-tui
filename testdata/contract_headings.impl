@@ -1,0 +1,372 @@
+# Identity
+
+You are the IMPL COORDINATOR for Foras (project `foras`). You own this run.
+No user input arrives once execution begins. When something is unclear, take
+the most careful reading and continue.
+
+This is impl 93. It is STANDALONE: it needs no other impl to be done, and no other impl needs it. It documents the product as it is at HEAD when it runs. Impls that land later keep the site current through the docs rule (every user-visible change updates its docsite page).
+Goal: turn the freshly scaffolded `docsite/` (AstroWind template, npm) into the user-facing documentation site of Foras, built and run with bun, served under `/docs/`, deployed by the GitLab pipeline. `docs/` stays the rough, internal documentation and is never published.
+
+## Objective and done means
+
+Objective: `docsite/` is a clean bun project that builds a static site for people who USE Foras (operators, tenant admins, analysts, viewers): introduction, concepts, step-by-step guides with real screenshots, reference, FAQ. The site works when mounted at `https://<fqdn>/docs/` and the pipeline builds and deploys it.
+
+Done means (each is checked with a command and its result written in the state file):
+
+- `cd docsite && bun install --frozen-lockfile && bun run check && bun run build` exits 0. No `package-lock.json`, `.nvmrc`, `.pnpmrc` or npm/pnpm instructions remain; `bun.lock` is committed.
+- Every internal link and asset URL in `docsite/dist/` starts with `/docs/`; the link checker reports 0 broken links and 0 root-relative (`/x`) URLs.
+- No AstroWind demo content is left: no demo pages, posts, widgets, images, CMS, hosting configs, template branding, lorem text, fake statistics, fake testimonials, pricing, newsletter.
+- Every page has at least the content its outline row requires (below), every guide has numbered steps and at least one real screenshot taken from a running Foras with seeded demo data, light and dark pair where the page shows UI.
+- Every factual claim on a page was checked against the running app or the code at HEAD (the probe records how). Claims about unlanded features are absent.
+- The `foras-docs` image builds, serves `/docs/` on a loopback port, runs read-only and unprivileged, and `deploy:verify` probes it.
+- `test:docsite` runs in the pipeline and in the pre-push hook; `.gitlab-ci.yml` passes the hook's own CI validation. The real pipeline run is recorded by `u_pipeline` when the user has pushed; until then that node stays `pending` (open entry OPEN.1).
+- Antislop design rules below pass and the delivery gate report is written.
+- The internal docs wave is landed (docs tracking block).
+
+Not in this impl: publishing the docs publicly, search-engine indexing, a docs domain, a reverse proxy (the user mounts the container under `/docs/` on their own proxy), translations, a blog, a changelog feed, marketing pages, pricing, anything about AGPL or image licensing.
+
+Depends on: nothing. SEQUENCE: standalone (the numeric predecessor rule does not apply; it may run before, between or after the refactor impls). Page paths under `docs/` are resolved by `u_probe` from the tree as it is at run time: if `docs/` was already reorganized by a later-numbered impl, use the moved paths; if not, use the current ones. A later reorganization moves the internal docsite page like any other page.
+
+## Facts read from the source (plan time; `u_probe` recounts)
+
+- `docsite/` is tracked (about 174 files, 2.4 MB), AstroWind, astro ^7.3.1, tailwind ^4.3.3, output `static`, package-lock.json (npm), `.nvmrc` 22, no `base`, site URL in `src/config.yaml` (`site.site`, `site.base`), vendor integration `vendor/integration` (astrowind), `astro-compress`, `@astrojs/sitemap`, `@astrojs/partytown` (disabled), `astro-icon` (tabler).
+- `mise.toml` pins `node = "25"` (`mise.lock`: 25.9.0) and `bun = "latest"` (unpinned); bun 1.4.5 is installed on the dev host. CI and the hook still use node 22 images until impls 51 and 52 land. The CI image for bun must be a pinned tag (probe verifies it exists).
+- CI: stages `test, cleanup, build, deploy`; single docker runner tagged `foras-host` on the app host; images are built locally with no registry (`pull_policy: never`); `deploy:build`, `deploy:rollout` (copies compose files to `/opt/foras`, compose up), `deploy:verify` (probes, rolls back to `:previous`). Test jobs have no `rules`. No artifacts are declared anywhere.
+- The Go server serves the embedded SPA for every path outside `/api/`; there is no `/docs` route. No reverse proxy config lives in the repo. Ports in use: 8787 UI, 8788 proxy, 8790 REA, 8081 Ghidra and the WebGoat target. Free for the docs container: 8791 (probe confirms).
+- Pre-push hook mirrors the CI test stage by hand and validates `.gitlab-ci.yml` on change (it must be updated when the test stage changes).
+- Sidebar pages (source of truth `web/src/navigation/sidebar/sidebar-items.ts`): Main: Dashboard, Chat, Tasks, Findings, Suites, Scopes, Schedules, Auth testing, Runs, Notify, Blueprints, Tool availability, MCP servers, Ghidra, Skills, Traffic, Browser, Tool calls, Commands, LLM records, Context telemetry, Assets, Sync, Workspace. System: LLM, Agents, MCP, Skills, Tools, Notify, Chat bridge, Intercept, Asset intercept, Tenants, Users, Logs, Settings, Approvals. Help: Getting started. Roles: platform_admin, tenant_admin, analyst, viewer; some pages are tenant roles only, some platform_admin only (the probe rebuilds the matrix from the source).
+- No demo-data seeder exists. `e2e/sidebar.mjs` and `e2e/pages.mjs` seed a tenant and a user per role through the API (admin defaults `e2e-admin`, test password in e2e only). `FORAS_SETUP_TOKEN` is only real after impl 49 landed; the probe checks.
+
+## Decisions
+
+1. Package manager: bun only. Astro runs under bun (`bun --bun run ...`, set in `bunfig.toml` `[run] bun = true`), because the `oven/bun` image has no node. The probe proves `astro check`, `astro build`, `sharp`, `astro-compress` and the vendor integration work under bun. If one does not, the CI image becomes a pinned image that has both node (the major in `mise.toml`) and bun, recorded as a decision in the state file, and everything else stays the same.
+2. Base path: `base: '/docs'` and `trailingSlash: 'always'`, from env `DOCS_BASE` (default `/docs`) so a different mount is a build argument, not a code change. `site` is set only when `DOCS_SITE_URL` is provided (canonical links only).
+3. Indexing: built `noindex` by default (`DOCS_INDEXING=false`): robots disallow, meta robots noindex. No sitemap, no RSS, no analytics, no partytown, no Google verification, no external fonts or CDNs (self-hosted fonts only). The pages are for users of a security tool on a prototype host.
+4. Serving: a separate static container `foras-docs` (nginx unprivileged) serving only under `/docs/`, bound to `127.0.0.1:8791`. The user's reverse proxy maps `https://<fqdn>/docs/` to `http://127.0.0.1:8791/docs/` WITHOUT stripping the prefix. `GET /` on the container redirects to `/docs/`. Not served by the Go server (keeps the Foras binary and its embed size untouched).
+5. Framework: keep the AstroWind base the user chose, but build a docs shell on it: left navigation tree, in-page table of contents, previous and next links, breadcrumb, code blocks with copy button, callouts (note, warning), screenshot figure component with caption and light/dark variant, client-side search with Pagefind (built at build time, no server). Content is a content collection (`src/content/docs/**/*.mdx`) with a typed schema (title, description, order, section, roles, updated).
+6. Screenshots: real, taken with Playwright from a Foras instance seeded with clearly fictional demo data (tenant `Acme Retail`, targets on `example.com`/`example.test` only, no real hosts, no real keys). Captured by one script (`docsite/screenshots/capture.mjs`), reproducible: `bun run screenshots`. Output committed under `docsite/src/assets/screenshots/<page>/<name>-{light,dark}.png`, optimized, with alt text and a caption in the page. Secrets never appear: the script masks token fields and the check rejects images listed in a deny list of pages (settings secrets, key fields).
+7. Audience and voice: the reader operates Foras. Plain words, short sentences, second person, no marketing language, no internal vocabulary (no FR ids, impl numbers, commit hashes, internal file paths, `.harness`, slice names, AGPL, image license). Internal design detail stays in `docs/`; the site may link to nothing under `docs/`.
+8. Currency rule: a page documents only what exists at HEAD of the run, verified in the probe's feature table (page route exists, API route exists, test or e2e exists). A feature that other impls will still change is described as it is today; the impl that changes it updates the page (docs rule). Never describe a planned feature.
+9. Placeholders in text: `https://foras.example.com`, `example.test`; never the real prototype host.
+10. Deploy order inside `deploy:*`: the docs container must never block or roll back the app. `deploy:verify` probes the app first and decides rollback from the app alone; the docs probe runs after, and a docs failure fails the job without rolling back the app.
+
+## Information architecture (the outline each page must meet)
+
+Section, page, what it must contain. Roles in brackets are those who need it.
+
+1. Start here
+   - Introduction: what Foras is, who it is for, what it does and does not do, the safety model in plain words (only authorized scope is tested). One real dashboard screenshot.
+   - Quick start: first scan in ten steps (sign in, tenant, suite, scope entry, authorize, run, watch, findings, report). Each step with a screenshot. Ends with "what next".
+   - First run and signing in: the `/setup` first-run page, first admin, password rules, sign-in, sign-out, session length, forgotten password path (as implemented; probe).
+   - Roles and permissions: the four roles, what each can see and do, matrix generated from the sidebar source (checked by the link/matrix script so it cannot drift).
+   - A tour of the console: every sidebar group and page, one line each, link to its guide.
+2. Concepts
+   - Tenants, suites and users.
+   - Scope and authorization (tiers `test`, `report_only`, `out_of_scope`, pending vs authorized, what the gate blocks, what is only audited).
+   - Runs, tasks and schedules.
+   - Findings, severity, evidence and duplicates (marked as duplicate, never merged).
+   - Reports and deliverables.
+   - Tools, skills and MCP servers (what an agent can use, how access is limited).
+3. Guides (how-to; each: when to use it, before you start, numbered steps, result, troubleshooting)
+   - Create a suite and add scope; import scope from an OpenAPI document and promote pending entries.
+   - Run a scan now and follow it; schedule recurring runs.
+   - Use engagement blueprints.
+   - Test behind a login (authenticated testing).
+   - Read and triage findings; export a report.
+   - Review traffic and tool calls (audit trail).
+   - Use the tenant browser with live view and take over.
+   - Set up notifications.
+   - Manage MCP servers and skills for your tenant.
+   - Analyze a binary with Ghidra; analyze an Android APK.
+   - Use chat and the Telegram chat bridge (if landed).
+   - Manage users and roles (tenant_admin, platform_admin).
+   - Configure LLM providers and tools (platform_admin, tenant_admin).
+   - Approvals queue for intercepted actions.
+4. Administration (operators)
+   - Install and run: what you need, first start, ports, data, upgrade, back up. Short and exact; the long form stays internal.
+   - Configuration reference: every environment variable an operator may set (name, default, effect, when to change). Built from `docs/configuration.md` after the probe checks each key against the code; secrets are named, never valued.
+   - Mounting the docs and the app behind a reverse proxy (including the `/docs/` rule).
+5. Reference
+   - Glossary, FAQ and troubleshooting (symptom, cause, fix; each answer verified), keyboard and UI conventions, what is logged.
+6. About this documentation: how it is built, how to report a mistake, last verified date of each page (frontmatter `updated`).
+
+## Design rules (antislop, apply while building; session mode: during)
+
+Reading this as: a documentation site for operators and analysts of a security tool, in the Foras console language from `web/DESIGN.md` (colors, type and radius come from there), dial ENERGY 1 / RHYTHM 1 / MOTION 1.
+
+- Direction comes from `web/DESIGN.md`; no gradients, glow, glass, mesh, blob, grid background, bento, capsule badges, generic AI icons, eyebrow pills above headings. One accent color from the tokens, used for links and the active nav item only.
+- No landing-page template: the home page is an introduction with a start list and a search box, not a hero with two CTAs, logo bar, stats or testimonials. No fake numbers anywhere.
+- Copy is plain: no em dash, no "seamless", "powerful", "next generation". Buttons and links say what happens ("Open the quick start").
+- Docs layout: readable measure (about 70 characters), real heading hierarchy, code blocks with copy button, visible focus ring, skip link, keyboard-operable nav and search, `prefers-reduced-motion` respected, no scroll-triggered animation.
+- Both themes (light, dark, system), WCAG AA contrast in both, text never below 16px body.
+- Mobile 375px and 768px: nav in a native disclosure, no horizontal overflow except inside code blocks, 44px tap targets.
+- Every screenshot has alt text and a caption; theme pairs swap by `prefers-color-scheme` and the toggle.
+- Icons from one set (tabler already present), used only where they carry meaning.
+- Every visual choice gets a one-line reason in the state file.
+
+## Ownership
+
+- You do not write code yourself. Hand each unit to a worker (pi-coordinator skill), verify the result yourself, land it.
+- You hold a gate until its evidence exists. A partial result is reported as partial.
+- Read `docs/open-items.md` first. Read `docsite/AGENTS.md` only to delete or replace it.
+
+## YOU NEVER
+
+- Edit anything outside the unit's work_dirs; docs outside `docsite/` change only in `u_docs`; product code changes never (the screenshot unit may ADD files under `docsite/` and may call the running app, nothing else).
+- Publish or copy content from `docs/` verbatim; rewrite for users, and verify.
+- Write a claim you have not checked against the app or code. A claim that cannot be checked is dropped and recorded as an open entry.
+- Show a secret, a real hostname, a real person or a real finding in text or screenshot. Names and counts only.
+- Add analytics, third-party scripts, CDNs, web fonts from a third party, or tracking.
+- Mention AGPL, image licensing, harness vocabulary, impl numbers, FR ids or commit hashes in site content.
+- Skip the pre-push hook or push; pushing is the user's decision (the gate that needs a pushed pipeline stays pending).
+- Leave stubs, TODO, lint suppressions, unused template files, or comments that explain history.
+
+## YOU ONLY
+
+- Keep one concern per unit and one commit per unit with explicit paths.
+- Record evidence (counts, exit codes, SHAs) in the state file right after each unit.
+- Keep the demo data and the capture script deterministic and re-runnable.
+
+# State Model
+
+```
+CURRENT_NAME   : foras
+PROJECT_REPO   : /home/wid/workspaces/foras
+TOOLCHAIN      : bun 1.4.5 (astro 7, tailwind 4), node from `mise.toml` (25) only if the probe says bun cannot run a tool, go 1.27.4 (to boot the app for screenshots)
+STATE_FILE     : .harness/impl/.93-docsite-userdocs.state.graph
+DERIVED        : true
+REPO_POLICY    : CLAUDE.md applies: pre-push gate never skipped, no push without a green local gate, worktrees under .worktrees/, frontend validation layers for web/ (this impl does not touch web/), pi-coordinator for implement/sweep.
+CODE_PHILOSOPHY: no narrative or rationale comments, no section dividers, no TODO/FIXME/HACK/NOTE, no lint suppressions, no unused imports or files, no stubs.
+TEST_PHILOSOPHY: read the domain first, invert the contract (find where it breaks), behavioral then critical then core, no repeated form, no test with zero behavioral content.
+WORK_DIRS      : u_probe    -> [] (read-only; scratch worktree under .worktrees/ for a trial bun install)
+                 u_bun      -> [mise.toml, mise.lock, docsite/package.json, docsite/bun.lock, docsite/bunfig.toml, docsite/.gitignore, docsite/.prettierignore, docsite/.editorconfig, docsite/tsconfig.json, docsite/package-lock.json (delete), docsite/.nvmrc (delete), docsite/.pnpmrc (delete)]
+                 u_clean    -> [docsite/ (deletions and rewrites listed in the unit)]
+                 u_base     -> [docsite/astro.config.ts, docsite/src/config.yaml, docsite/vendor/, docsite/public/robots.txt, docsite/public/_headers (delete), docsite/src/env.d.ts]
+                 u_shell    -> [docsite/src/layouts/, docsite/src/components/ (docs components only), docsite/src/navigation.ts, docsite/src/content.config.ts, docsite/src/assets/styles/, docsite/src/pages/, docsite/scripts/, docsite/package.json (pagefind dependency only)]
+                 u_content  -> [docsite/src/content/docs/, docsite/src/pages/index.astro, docsite/src/pages/404.astro, docsite/scripts/check-links.mjs, docsite/scripts/check-matrix.mjs]
+                 u_shots    -> [docsite/screenshots/, docsite/src/assets/screenshots/, docsite/src/content/docs/ (figure references only), docsite/package.json (playwright devDependency, scripts)]
+                 u_ci       -> [docsite/Dockerfile, docsite/nginx/, docsite/.dockerignore, docker-compose.deploy.yml, .gitlab-ci.yml, .githooks/pre-push, Makefile, scripts/deploy/ (only if the rollout copies files from here)]
+                 u_run      -> [] (gate; may write evidence under .harness/impl/ scratch only)
+                 u_docs     -> [docs/ (internal page for docsite plus index), docs/configuration.md, docs/FEATURES.md, docs/plans/gitlab-deploy.md, README.md (one docs line), TODO.md, TODO_COMPLETED.md, docsite/AGENTS.md]
+```
+
+# Step 0
+
+1. Create STATE_FILE with nodes `u_probe`, `u_bun`, `u_clean`, `u_base`, `u_shell`, `u_content`, `u_shots`, `u_ci`, `u_run`, `u_docs`, `commit`, `u_pipeline` all `pending` (already created when this impl was written; verify it exists and all nodes are listed).
+2. Print `GUARD impl=<this file> state=<state file> node=<id> status=running scope=ok` before every edit.
+3. Mark each node `running` before work and `done` or `failed` right after, with evidence.
+4. Standalone: do not check any other impl's state graph. Read `git status --short` and `ls .harness/impl/` only to find what is in flight (Step 0.5).
+5. Verify the working tree has no uncommitted edits inside any work_dir of this impl; if it has, stop and record an open entry.
+6. Run the probe before any other unit.
+
+# Work Units
+
+## AGENT SUBGRAPH u_probe (read-only)
+
+work_dirs: []
+
+TASK:
+1. Tooling: `bun --version`; in a scratch worktree (`.worktrees/docsite-probe`) run `bun install` in `docsite/`, then `bun --bun run astro check`, `bun --bun run astro build`. Record which step fails, if any, for each of: `sharp`, `astro-compress`, the vendor integration, `@astrojs/mdx`, `astro-icon`. Decide per Decision 1 and write the decision.
+2. Pins: bun is `latest` in `mise.toml`. Pin it there to the exact version `mise.lock` resolves, run `mise lock`, and use that same version for `packageManager`, the CI image tag and the Dockerfile `ARG`; `scripts/check-toolchain.mjs` (run by `bun run check`) fails when `docsite/package.json`, `mise.toml`, `mise.lock` and the Dockerfile ARG disagree. `engines.node` in `docsite/package.json` is the mise node major (`>=25`). Node 25 is not an LTS line: record that in the state file and make the docs build pass under it.
+3. Image tags: `docker pull oven/bun:<version matching local bun>` (or the closest published pinned tag) and `nginxinc/nginx-unprivileged:<pinned>`; record the exact tags. If a tag does not exist, pick the nearest pinned one and record it.
+4. Base path: set `base: '/docs'` in a scratch copy, build, and list every URL class that stays root-relative (head links, `Image` outputs, `astro-compress`, vendor integration, `Logo`, `public/` assets, `getPermalink`, `rss`). That list is the checklist for `u_base`.
+5. Feature table: for every page and guide in the information architecture, resolve the route and API in the code (`web/src/app/(main)/...`, `server/` routes), the roles (from `sidebar-items.ts`), and whether an e2e or test exists. Mark each `exists`, `partial` or `absent`. Pages whose feature is `absent` are dropped from the outline and recorded as an open entry. Describe each feature as it is now.
+6. Setup token and first-run flow: read the actual `/setup` flow and password rules (`server/auth.go`, web setup page). Record exactly what the page asks for.
+7. Port: confirm `127.0.0.1:8791` is unused in every compose file and in `docs/`.
+8. Config keys: list env keys documented in `docs/configuration.md` that an operator may set, each verified against the code (`os.Getenv`, compose `environment:`). Record counts and the keys you will publish (names only).
+9. Demo data: design the seed (tenants, one user per role, suites, scope entries on `example.test`, one completed run with findings, schedule, notify channel, blueprint, tool call log) as API calls against a local instance; list which endpoints make each screenshot possible. Confirm no real data is needed.
+10. Screenshot inventory: the exact list of (page, state, theme) captures, at least one per guide step that shows UI.
+11. Template inventory: list every file in `docsite/` to delete, rewrite or keep, with a reason (feeds `u_clean`).
+
+RETURN: STATUS, decisions (bun mode, pins, image tags), feature table, config key counts, port, seed plan, screenshot inventory, delete/keep list.
+
+## AGENT SUBGRAPH u_bun
+
+work_dirs: [mise.toml, mise.lock, docsite/package.json, docsite/bun.lock, docsite/bunfig.toml, docsite/.gitignore, docsite/.prettierignore, docsite/.editorconfig, docsite/tsconfig.json]
+
+TASK:
+1. `bun install` creates `bun.lock`; delete `package-lock.json`, `.nvmrc`, `.pnpmrc`. `.gitignore` drops the pnpm/npm lock comments and keeps `node_modules/`, `dist/`, `.astro/`, `.env*`.
+2. `package.json`: name `foras-docsite`, `private: true`, `packageManager: "bun@<pinned>"`, `engines: { bun: ">=<pinned>" }`, scripts: `dev`, `build`, `preview`, `check`, `fix`, `screenshots` all run through bun (`bun --bun astro ...` per the probe decision); drop `start`. Remove dependencies the clean-up removes (rss, sitemap, partytown, embeds, unused icon sets) after `u_clean`; at this unit only the manager changes and the build stays green.
+3. `bunfig.toml` with the run setting from Decision 1 and `[install] exact = true`.
+4. Prove: `rm -rf node_modules && bun install --frozen-lockfile && bun run check && bun run build` exits 0.
+
+RETURN: STATUS, versions, command outputs (counts), size of node_modules.
+
+## AGENT SUBGRAPH u_clean
+
+work_dirs: [docsite/ (listed deletions and rewrites)]
+
+TASK (list is confirmed by the probe, never widened):
+1. Delete the demo: `src/pages/{about,contact,services,pricing,privacy,terms,homes,landing,[...blog],rss.xml}*`, `src/data/post/`, the blog components and `utils/blog.ts`, `Analytics.astro`, `SiteVerification.astro`, `public/decapcms/`, `.agents/`, the unused widgets (keep only what the docs shell reuses: Header, Footer, Logo, ToggleTheme, Image, Metadata, ApplyColorMode, BasicScripts; others deleted), demo images under `src/assets/images/`, `vscode.tailwind.json`, `.vscode/astrowind`, `.stackblitzrc`, `sandbox.config.json`, `netlify.toml`, `vercel.json`, `wrangler.jsonc`, `.github/`, the template `Dockerfile`, `docker-compose.yml`, `nginx/`, `README.md` (replaced in this unit), `CLAUDE.md`, `AGENTS.md` (replaced by a short one that states the audience and the rules of Decision 7 and 8, how to run `bun run dev`, `bun run screenshots`, and the checks).
+2. Keep the template license text as `docsite/LICENSE-astrowind.md` (upstream notice stays with the code that remains) and list it in the docsite README.
+3. `src/config.yaml`: site name `Foras Docs`, metadata title template `%s | Foras Docs`, description plain, no Twitter handle, no OG demo image, `apps.blog` removed, analytics removed, i18n `en` kept, `ui.theme` `system`.
+4. After deletion `bun run check` and `bun run build` still pass with a temporary one-page home (replaced in `u_content`).
+5. Remove dependencies that nothing imports any more; re-run install; lockfile changes only by removals.
+6. Rewrite `docsite/README.md`: what this is, how to run, how to add a page, how screenshots are made, how it deploys, in plain words.
+
+RETURN: STATUS, files deleted (count), dependencies removed (names), build output size before and after.
+
+## AGENT SUBGRAPH u_base
+
+work_dirs: [docsite/astro.config.ts, docsite/src/config.yaml, docsite/vendor/, docsite/public/, docsite/src/env.d.ts]
+
+TASK:
+1. `astro.config.ts`: `base` from `DOCS_BASE` (default `/docs`), `trailingSlash: 'always'`, `site` only when `DOCS_SITE_URL` is set, `build.format: 'directory'`, no sitemap, no compress step if the probe showed it breaks under bun (otherwise keep, with images optimized by astro:assets).
+2. `src/config.yaml` and the vendor integration read the same base; one source of truth (env), recorded.
+3. Every URL class from the probe checklist resolves under `/docs/` in `dist/` (`href`, `src`, CSS `url()`, `srcset`, `<link>` and `<meta>` URLs). Add a unit test (`bun test`) for the permalink helper with base `/docs`, with `/docs/` and with an empty base (the helper must not produce `//` or drop the base).
+4. `public/robots.txt`: `User-agent: *` and `Disallow: /` when `DOCS_INDEXING` is not `true`; add `<meta name="robots" content="noindex,nofollow">` in the layout head when indexing is off. `public/_headers` deleted.
+5. Fonts and icons self-hosted; no network request leaves the origin (checked in the gate).
+
+RETURN: STATUS, root-relative URL count in dist (must be 0), test output.
+
+## AGENT SUBGRAPH u_shell
+
+work_dirs: [docsite/src/layouts/, docsite/src/components/, docsite/src/navigation.ts, docsite/src/content.config.ts, docsite/src/assets/styles/, docsite/src/pages/, docsite/scripts/, docsite/package.json]
+
+TASK (design rules above apply; Design Read goes in the state file first):
+1. `content.config.ts`: `docs` collection, glob `src/content/docs/**/*.{md,mdx}`, schema: `title`, `description`, `section` (enum of the six sections), `order` (number), `roles` (optional array of the four roles), `updated` (ISO date, required), `draft` (default false). Build fails on a missing field.
+2. `DocsLayout.astro`: header (logo text `Foras Docs`, search, theme toggle), left tree built from the collection sorted by section then order, active page marked with text and weight not color alone, TOC from headings (h2, h3), breadcrumb, previous/next, "Last verified: <updated>" line, roles line when set, footer with one line (product name, link to the docs home). `404.astro` with a plain message and search.
+3. Components: `Callout` (note, warning; icon plus label), `Steps` (ordered list with large numerals), `Figure` (image pair light/dark, caption, alt required, click to open full size in a native `<dialog>`), `RoleBadge` (text, functional), `CodeBlock` copy button (native button, success text "Copied"). Typography via `@tailwindcss/typography` prose styles bound to the design tokens.
+4. Search: Pagefind (`pagefind` devDependency) run after `astro build` in the `build` script, UI is a native dialog opened by a button and `/`, results announced in a polite live region; works under the `/docs/` base.
+5. Tokens: copy the needed color, radius, type tokens from `web/DESIGN.md` into the tailwind theme file (light and dark); record the mapping in the state file.
+6. States: empty search, no results, JS disabled (the tree and content still work), long code block scroll, narrow viewport.
+7. Tests (`bun test`): content schema rejects a page without `updated`; navigation order is stable; the active-item logic marks exactly one item.
+
+RETURN: STATUS, component list, token mapping, test output.
+
+## AGENT SUBGRAPH u_content
+
+work_dirs: [docsite/src/content/docs/, docsite/src/pages/index.astro, docsite/src/pages/404.astro, docsite/scripts/]
+
+TASK:
+1. Write every page of the information architecture that the probe marked `exists` (and `partial` with the missing part removed), in the voice of Decision 7. Each page: frontmatter, one-sentence summary, body per its outline row, "Before you start", numbered steps, "What you should see", "If something is wrong". Placeholders per Decision 9.
+2. Home (`index.astro` using the docs shell): one paragraph on what Foras is, the start list (Quick start, First run, Roles, Tour), a search box. No hero imagery, no stats.
+3. The roles page matrix is generated at build time from a checked-in JSON (`src/data/roles.json`) that `scripts/check-matrix.mjs` compares with `web/src/navigation/sidebar/sidebar-items.ts` (parsed, not copied by hand); mismatch fails `bun run check`.
+4. The configuration reference page lists each key from the probe's verified list: name, default, effect, when to change, restart needed. Names only; secrets are described, never valued.
+5. `scripts/check-links.mjs`: in `dist/`, every internal link and fragment resolves; every image has alt; no `href` or `src` starts with `/` unless it starts with the base; external links listed (must be zero except the ones allowed in a list inside the script with a reason each).
+6. `scripts/check-content.mjs`: forbidden-term scan over `src/content/` and `src/pages/`: AstroWind, lorem, TODO, FIXME, `WAVE`, `FR-`, `.harness`, `docs/`, impl or commit hash patterns (`[0-9a-f]{7,40}` outside code fences with a hash-free allow list), `—`, "seamless", "powerful", "revolutionary", real prototype hostname, any string matching a secret pattern. Both scripts run in `bun run check`.
+7. Every claim recorded in the state file with its evidence: page, claim, source (route, test, command output). A claim with no source is deleted.
+
+RETURN: STATUS, pages written (count) vs the feature table, claims verified (count), claims dropped (count and why), check outputs.
+
+## AGENT SUBGRAPH u_shots
+
+work_dirs: [docsite/screenshots/, docsite/src/assets/screenshots/, docsite/src/content/docs/, docsite/package.json]
+
+TASK:
+1. `docsite/screenshots/seed.mjs`: seeds a fresh local instance through its API per the probe plan (fictional data only, deterministic names and timestamps; findings are written examples on `example.test`, no exploit payloads). It refuses to run against a host that is not `127.0.0.1`/`localhost`.
+2. `docsite/screenshots/capture.mjs`: Playwright, 1280x800 at deviceScaleFactor 2, light and dark, logs in as the right role per shot, waits for network idle and the page's ready marker, masks token and password fields, hides the dev-only badge, writes `src/assets/screenshots/<page>/<name>-{light,dark}.png` and a `manifest.json` (page, name, role, route, size). Runs the inventory from the probe; fails if a shot has console errors or a failed request.
+3. Boot recipe (documented in the script header comment-free README section): build web static export, copy into `server/webui/dist/` in a scratch worktree, build the `embedui` binary, run it on `127.0.0.1:8787` against a throwaway database, seed, capture, stop. The script never touches the real working tree's `server/webui/dist/` and never the dev database.
+4. Optimize PNGs (lossless pass); budget: each under 400 KB, site screenshots total under 12 MB.
+5. Reference every image from its page with `Figure` (caption + alt describing what is shown and why it matters, not "screenshot of").
+6. Review every committed image by eye: no secret, no real host, no personal data, no dev banner, nothing clipped. Record the review per image in the state file (one line each).
+
+RETURN: STATUS, shots (count), total size, manifest, review lines count.
+
+## AGENT SUBGRAPH u_ci
+
+work_dirs: [docsite/Dockerfile, docsite/nginx/, docsite/.dockerignore, docker-compose.deploy.yml, .gitlab-ci.yml, .githooks/pre-push, Makefile, mise.toml, scripts/deploy/]
+
+TASK:
+1. `docsite/Dockerfile` (multi-stage): stage `build` from the pinned `oven/bun` tag (or the both-runtime image per the probe), `bun install --frozen-lockfile`, `bun run build` with build args `DOCS_BASE` (default `/docs`), `DOCS_SITE_URL` (default empty), `DOCS_INDEXING` (default `false`); stage `serve` from the pinned `nginx-unprivileged` tag, copies `dist/` to `/usr/share/nginx/html/docs/`, listens on 8080, `HEALTHCHECK` on `/docs/`. No node_modules, no source in the final image.
+2. `docsite/nginx/default.conf`: `location = / { return 302 /docs/; }`, `location /docs/ { try_files $uri $uri/ =404; }`, long cache with `immutable` for the hashed `/docs/_astro/` assets, no cache for HTML, `gzip on`, `server_tokens off`, headers `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'` (probe the build for inline scripts; if any remain, move them to files so the policy has no `unsafe-inline` for scripts), `X-Robots-Tag: noindex, nofollow` when indexing is off (the build arg selects the variant), custom 404 page at `/docs/404.html`.
+3. `docker-compose.deploy.yml`: service `docs` (image `foras-docs:latest`, `pull_policy: never`, `read_only: true`, tmpfs for nginx cache/pid/run, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `mem_limit: 128m`, `pids_limit`, `restart: unless-stopped`, ports `127.0.0.1:8791:8080`, healthcheck). It does not join the app's network and the app does not depend on it.
+4. `.gitlab-ci.yml`:
+   - `test:docsite` (stage `test`, image the pinned bun image, rules: changes `docsite/**/*`, `.gitlab-ci.yml` and the default branch): `bun install --frozen-lockfile`, `bun run check`, `bun run build`, `bun test`, the link and content scripts (they are part of `check`). Cache keyed by `docsite/bun.lock`, one file only (the hook's policy allows at most two).
+   - `deploy:build`: add `docker build -t foras-docs:$SHORT_SHA -t foras-docs:latest -f docsite/Dockerfile docsite` with build args from CI variables `DOCS_BASE`, `DOCS_SITE_URL`, `DOCS_INDEXING` (all optional); extend the image cleanup list so `foras-docs` follows the same keep rules as the other images.
+   - `deploy:rollout`: the compose `docs` service comes up with the rest; nothing new to copy beyond the updated compose file.
+   - `deploy:verify`: after the app probe and the rollback decision, probe `http://127.0.0.1:8791/docs/` with retries; on failure print `DOCS_VERIFY=fail` and exit non-zero WITHOUT rolling back the app (Decision 10); on success retag `foras-docs:previous`.
+5. `.githooks/pre-push`: add the docsite step mirroring `test:docsite`, run only when the pushed range changes `docsite/**` or `.gitlab-ci.yml`, containerized with the same pinned image, with the same concurrency-safe pattern as the other steps (per-SHA worktree, unique container name, shared cache). Update the shortcut note at its head. Run the hook's own CI validation on the changed `.gitlab-ci.yml` and record its output.
+6. `Makefile`: `docsite-dev`, `docsite-build`, `docsite-check`, `docsite-shots` (each `cd docsite && bun run ...`) and add to `.PHONY`. `mise.toml` is changed in `u_bun` only (bun pin).
+7. Prove locally (no push): `docker build` the image with the default args; run it on a random loopback port; `curl` `/` (302 to `/docs/`), `/docs/` (200), `/docs/quick-start/` (200), `/docs/_astro/<asset>` (200, immutable), `/docs/nope/` (404 with the custom page), `/docs` (301 or 302 to `/docs/`); run the container read-only and confirm it starts; `docker compose -f docker-compose.deploy.yml config` validates; `scripts/deploy/preflight.sh` still passes if it lints compose files.
+8. Reverse proxy note for the page "Mounting behind a reverse proxy": the rule is `location /docs/ { proxy_pass http://127.0.0.1:8791/docs/; }`-equivalent (no prefix stripping) for nginx, and the same idea for Caddy and Traefik; it is documentation only, the repo ships no proxy.
+
+RETURN: STATUS, image size, curl results table, hook validation output, compose config result.
+
+## AGENT SUBGRAPH u_run (gate)
+
+work_dirs: []
+
+UNIQUE SCOPE: the site builds clean, works under `/docs/`, says only true things, looks right in both themes, and deploys.
+
+TASK (observe first, then judge; paste counts, not prose):
+1. Clean build: remove `node_modules`, `dist`, `.astro`; `bun install --frozen-lockfile`; `bun run check`; `bun run build`; `bun test`. All exit 0. Record build seconds and `dist/` size.
+2. Base path: serve `dist/` through a throwaway static server at `/docs/` and a second time through the `foras-docs` container; crawl every internal URL from `sitemap-less` page list (the content collection); status 200 for all; zero requests to another origin (record the request log); zero root-relative URLs in `dist/`.
+3. Content truth: for ten randomly chosen guides (seeded random, recorded) follow the steps by hand against a running seeded instance and mark each step reproduced or not; any step that does not reproduce fails the gate. The ledger of claims from `u_content` is spot-checked at 30 rows (seeded random) against the app.
+4. Forbidden terms and secret scan over `dist/`: zero hits (names only in output).
+5. Antislop click-through (Playwright, recorded): 1280 and 375 px, light and dark, mouse and keyboard: open home, search with `/`, open a page from the tree, follow previous/next, copy a code block, open a figure dialog and close it with Escape, toggle theme, 404 page. Each line `action -> result`, console errors 0.
+6. Accessibility: axe on home, one guide, reference, 404 in both themes, 0 serious or critical; contrast ratios of text and nav states; no horizontal overflow at 375 px outside code blocks; reduced-motion check; JS-disabled check (content and nav still readable).
+7. Delivery gate report: one PASS/FAIL line per design rule above with evidence. Any FAIL blocks the commit.
+8. Pipeline pieces: `.gitlab-ci.yml` passes the hook's validation; the hook's docsite step runs green on a no-op range and on a changed `docsite/` file (scratch worktree); the `docker compose config` check passes.
+9. Regression: `go build ./... && go vet ./...` unchanged; `git diff --stat` shows only files in the work_dirs of the units landed so far.
+
+RETURN: STATUS, per-check results, delivery gate report, click-through log.
+
+## AGENT SUBGRAPH u_docs (docs wave)
+
+work_dirs: [docs/ (internal page for docsite plus index), docs/configuration.md, docs/FEATURES.md, docs/plans/gitlab-deploy.md, README.md, TODO.md, TODO_COMPLETED.md, docsite/AGENTS.md]
+
+DOCS TRACKING (binding for this unit, on top of the tasks below):
+- Every environment variable, config key, flag, default and file path this impl adds, changes or removes is in `docs/configuration.md`: name, default, accepted values, where it is read, required or optional, restart needed. Names only, never values.
+- Every user-visible capability this impl adds or changes is in `docs/FEATURES.md` in its existing form: what it does, how to use it and when, why, added (date), benefit. A removed feature is marked removed with the date, not deleted silently.
+- Check against the code: list the env reads and compose `environment:` keys in the files this impl changed. Each key found must be in `configuration.md`, and each key documented for this impl must exist in the code. Record both counts.
+- Before adding a page, search `docs/` for a page with the same purpose and update that one. When two pages cover one purpose, merge them: keep the better name, move the unique content, `git rm` the other, fix every link, run `go test ./docs/...`. A new page is allowed only when no page owns the purpose.
+- If `docs/` was reorganized before this run, use the paths the two pages have now.
+RETURN adds: env keys documented (n), env keys missing (must be 0), FEATURES entries added or changed, pages merged.
+
+TASK:
+1. One internal page for the docsite (what it is, the audience split between `docs/` and `docsite/`, how to build and screenshot, the page rules of Decisions 7 and 8, how it is deployed and the proxy rule), placed next to the other deployment pages as they are at run time. If a page already covers the deploy of auxiliary containers, extend that page.
+2. `docs/configuration.md`: the build args and CI variables `DOCS_BASE`, `DOCS_SITE_URL`, `DOCS_INDEXING`, the published port `127.0.0.1:8791`, the compose service `docs`.
+3. `docs/FEATURES.md`: entry "User documentation site" (what, how to use, why, added, benefit).
+4. `docs/plans/gitlab-deploy.md`: the new job `test:docsite`, the changed `deploy:build`, `deploy:rollout`, `deploy:verify`, and the rule that a docs failure never rolls back the app.
+5. `docs/README.md` index line and a one-line pointer in the root `README.md` docs section.
+6. Rule for future work, written in `docsite/AGENTS.md` and in the internal page: any change a user can see (new page, flag, setting, role change) updates the matching docsite page and its `updated` date, and re-captures its screenshots; `bun run check` fails if a sidebar page exists with no page in the tour.
+7. Move finished TODO items to `TODO_COMPLETED.md` with hash and date; open items found (OPEN.1 to OPEN.3 and any new) go to `TODO.md`.
+
+RETURN: STATUS, files changed, docs tests output.
+
+# Verification
+
+- `bun run check && bun run build && bun test` green from a clean install; `bun.lock` committed, no other lockfile.
+- Zero root-relative URLs and zero cross-origin requests in the built site; every page 200 under `/docs/` in the container.
+- Page count equals the probe's feature table (`exists` plus the `partial` pages with their missing part removed); ledger of verified claims has no row without a source.
+- Every UI guide step has a real screenshot (manifest count, light and dark), each reviewed.
+- Antislop delivery gate report with one line per rule, all PASS; click-through log with 0 console errors.
+- The `foras-docs` image runs read-only and unprivileged and answers the curl table; `deploy:verify` probe logic proven against a stopped and a running container.
+- The hook validates `.gitlab-ci.yml`; the docsite hook step passes.
+- `git diff --stat` shows only files in work_dirs. `go build ./... && go vet ./...` unchanged.
+- Real pipeline run recorded by `u_pipeline` (pending until the user pushes; stated as partial until then).
+
+# Commit
+
+One commit per unit with explicit paths from that unit's work_dirs (`git add <paths>`, never `-A`). Messages:
+
+1. `docsite: move to bun` (u_bun)
+2. `docsite: remove the template demo` (u_clean)
+3. `docsite: serve under /docs, noindex by default` (u_base)
+4. `docsite: documentation shell with navigation and search` (u_shell)
+5. `docsite: user documentation` (u_content)
+6. `docsite: reproducible screenshots` (u_shots)
+7. `ci: build, test and deploy the docs site` (u_ci)
+8. `docs: internal notes for the docs site` (u_docs)
+
+The commit node runs only after `u_run` is `done` with evidence. Push only after the pre-push hook passes on the exact commit and only when the user chooses to push. After the push, `u_pipeline` reads the pipeline result (`glab ci status` or the web API when a token exists; names only, never print a token) and records job names and results; if no result can be read, the node stays `pending`.
+
+# Completion
+
+```
+IMPLEMENTED GRAPH: foras-docsite
+u_probe      status=...  decisions=...  features(exists/partial/absent)=...
+u_bun        status=...  lockfile=bun.lock
+u_clean      status=...  files_deleted=...  deps_removed=...
+u_base       status=...  root_relative_urls=0
+u_shell      status=...  components=...  tests=...
+u_content    status=...  pages=...  claims_verified=...  claims_dropped=...
+u_shots      status=...  shots=...  size=...
+u_ci         status=...  image=...  curl_table=...  hook=...
+u_run        status=...  delivery_gate=PASS|FAIL  click_through_console_errors=0
+u_docs       status=...  env_keys_documented=...  env_keys_missing=0  pages_merged=...
+commit       status=...  shas=[...]
+u_pipeline   status=pending|done  jobs=[...]
+OPEN: [every open entry from the state file]
+```

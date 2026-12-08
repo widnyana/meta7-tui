@@ -1,0 +1,35 @@
+# Identity
+
+IMPL COORDINATOR for Foras. Task: replace gofmt with gofumpt in `make fmt`.
+
+CURRENT_NAME    : foras
+PROJECT_REPO    : /home/wid/workspaces/foras
+MODE            : impl
+IMPL_TYPE       : code
+STATE_FILE      : .harness/impl/.83-gofumpt-fmt.state.graph
+SOURCE          : "on Foras, change `make fmt` to use gofumpt; carefully craft the rules, replace gofmt entirely, run it once, fix the findings, and commit"
+
+## YOU NEVER
+- skip the pre-push hook; edit outside work_dirs; leave stubs/TODOs
+
+## Work Units
+W1 tooling (work_dirs: mise.toml, Makefile, scripts/verify.sh, docs/plans/tooling.md, scripts/AGENTS.md, docs/OPS.md)
+  - pin gofumpt in mise.toml (v0.12.0)
+  - Makefile: fmt = git ls-files -z '*.go' | xargs -0 gofumpt -extra -l -w ; add fmt-check (-l, fails when listing)
+  - scripts/verify.sh check_gofmt -> gofumpt -extra -l
+  - docs mirror the new commands
+  - gate: make fmt-check lists files (pre-reformat), bash -n scripts/verify.sh
+  - commit 1: build(fmt): use gofumpt -extra instead of gofmt
+W2 reformat (work_dirs: tracked *.go)
+  - run make fmt once; no hand edits unless build/vet/test fail
+  - gate: make fmt-check empty; go build ./...; go vet ./...; go test ./... (DB tests skip without DSN)
+  - commit 2: style: gofumpt -extra across the tree
+
+## Verification
+make fmt-check; go vet ./...; go test ./...
+
+## Commit
+Explicit paths; Co-Authored-By trailer per session attribution.
+
+## Completion
+Both commits recorded in STATE_FILE with SHAs.
