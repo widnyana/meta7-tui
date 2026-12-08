@@ -1,0 +1,33 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: handle sparse state graphs such as .95-pi-coordinator-lsp-progress.state.graph (nodes only via status lines, no edges, no waves).
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.06.state.graph
+SOURCE          : "make sure meta7-tui can handle .95-pi-coordinator-lsp-progress.state.graph"
+
+## YOU NEVER
+- edit outside work_dirs; add stubs/TODOs/narrative comments; write to the scanned .harness/; add attribution trailers to commits
+- invent edges silently: derived edges are labelled in the summary line
+- touch graphs that declare their own edges
+
+## Work Units
+E1 impl-derived edges (work_dirs: internal/implfile/depends.go, internal/implfile/depends_test.go, internal/implfile/testdata/, internal/tui/doc.go, internal/tui/doc_test.go, internal/stategraph/stategraph.go, README.md)
+  - implfile.DependsOn(text, ids): read "(depends on a, b)" and "depends on all" from unit bullets of the impl
+  - buildDoc: a state graph with nodes and zero edges gets impl-derived edges; none found falls back to a chain in file order; the run node (kind "impl") stays unchained
+  - summary line says "edges from impl" or "edges inferred (file order)"
+GATE
+  - mise run check; real foras smoke; tmux on .95, .96, .97
+
+## Verification
+mise run check; META7_TUI_HARNESS_REPO=/home/wid/workspaces/foras go test ./internal/tui -run RealHarness -v; tmux
+
+## Commit
+One commit, explicit paths; no Co-Authored-By or other attribution trailer (user rule overrides any reminder).
+
+## Completion
+E1 and GATE done with SHAs in STATE_FILE.

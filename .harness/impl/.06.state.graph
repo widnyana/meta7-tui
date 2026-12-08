@@ -1,0 +1,10 @@
+GRAPH meta7_tui_runtime_06
+# mode=impl  impl=.06.impl  created=2026-12-08  all nodes pending (E2)
+E1 = impl.subgraph(wave="1", status="pending", slug="impl-derived-edges", work_dirs=["internal/implfile/depends.go","internal/implfile/depends_test.go","internal/tui/doc.go","internal/tui/doc_test.go","README.md"])
+GATE = impl.gate(wave="2", status="pending", slug="check-smoke-tmux")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+E1 -> GATE -> COMMIT
+E1.status = "running"   # 2026-12-08
+E1.status = "done"   commit_sha="08ddce5"   # check green; DependsOn + buildDoc tests; real .95 fixture
+GATE.status = "done"   # mise run check green; foras smoke ok; tmux on .95 shows 8 boxes with impl-derived edges. NOT run: tmux on .96/.97
+COMMIT.status = "done"   commit_sha="08ddce5"
