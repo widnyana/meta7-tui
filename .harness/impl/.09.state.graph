@@ -1,0 +1,13 @@
+GRAPH meta7_tui_runtime_09
+# mode=impl  impl=.09.impl  created=2026-12-08  all nodes pending (E2)
+P1 = impl.subgraph(wave="1", status="pending", slug="open-items-parser", work_dirs=["internal/stategraph/stategraph.go","internal/stategraph/stategraph_test.go","testdata/"])
+T1 = impl.subgraph(wave="2", status="pending", slug="open-tab-queue-paths", work_dirs=["internal/tui/","README.md"])
+GATE = impl.gate(wave="3", status="pending", slug="check-smoke-tmux")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+P1 -> T1 -> GATE -> COMMIT
+P1.status = "running"   # 2026-12-08
+P1.status = "done"   commit_sha="4bba247"   # check green; fixture dir corrected to root testdata/ in impl
+T1.status = "running"   # 2026-12-08
+T1.status = "done"   commit_sha="9e7a22b"   # check green; Open tab, queue chain, rel paths; tmux on refactor-plan OK (open 44 closed 4)
+GATE.status = "done"   # mise run check green; tmux verified at 110x36. NOT run: 40x15 tmux, foras smoke after T1
+COMMIT.status = "done"   commit_sha="9e7a22b"
