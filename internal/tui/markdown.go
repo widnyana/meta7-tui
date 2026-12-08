@@ -47,9 +47,12 @@ func (m *model) implLines(d doc, width int) []string {
 }
 
 func (m *model) linesFor(d doc) []string {
-	if m.tab == tabImpl {
+	switch m.tab {
+	case tabImpl:
 		width, _ := m.viewport()
 		return m.implLines(d, width)
+	case tabGraph:
+		return m.diagramLines(d)
 	}
 	return d.lines(m.tab)
 }

@@ -114,3 +114,38 @@ func TestIDMatchRespectsBoundaries(t *testing.T) {
 		t.Fatalf("u_bun must not match u_bun_extra heading: %+v", c)
 	}
 }
+
+func TestGateAndCommitBulletsInsideUnitBlocks(t *testing.T) {
+	text := fixture(t, "contract_units.impl")
+	cases := []struct {
+		target Target
+		want   string
+	}{
+		{Target{ID: "GATE1", Kind: "impl.gate", Wave: "1"}, "make fmt-check lists files"},
+		{Target{ID: "COMMIT1", Kind: "impl.commit", Wave: "1"}, "build(fmt): use gofumpt"},
+		{Target{ID: "GATE2", Kind: "impl.gate", Wave: "2"}, "make fmt-check empty"},
+		{Target{ID: "COMMIT2", Kind: "impl.commit", Wave: "2"}, "style: gofumpt -extra across the tree"},
+	}
+	for _, c := range cases {
+		got := Extract(text, c.target)
+		if !got.Found || !strings.HasPrefix(got.Source, "bullet") || !strings.Contains(joined(got), c.want) {
+			t.Fatalf("%s: source=%q\n%s", c.target.ID, got.Source, joined(got))
+		}
+	}
+}
+
+func TestWavePrefixedStateIDMatchesUnprefixedImplID(t *testing.T) {
+	text := "## AGENT SUBGRAPH U_RBAC_FOUNDATION\n\nbody line\n\n## AGENT SUBGRAPH U_POOL\n\nother\n"
+	c := Extract(text, Target{ID: "W1_U_RBAC_FOUNDATION"})
+	if !c.Found || !strings.Contains(joined(c), "body line") || strings.Contains(joined(c), "other") {
+		t.Fatalf("contract = %+v", c)
+	}
+}
+
+func TestExactIDWinsOverStrippedPrefix(t *testing.T) {
+	text := "## W1_U_X\n\nexact\n\n## U_X\n\nstripped\n"
+	c := Extract(text, Target{ID: "W1_U_X"})
+	if !strings.Contains(joined(c), "exact") {
+		t.Fatalf("contract = %+v", c)
+	}
+}

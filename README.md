@@ -41,6 +41,14 @@ Focus is either the list or the detail pane. The focused pane is highlighted.
 | any | `p` | pause or resume auto refresh |
 | any | `q` | quit |
 
+## Inspecting a node
+
+On the Diagram tab, with focus in the detail pane, press `Enter` to select a box (it gets a double frame). Arrow keys move between boxes: up and down change rank, left and right move within a rank. The view follows the selection.
+
+Press `Enter` on a box to open its detail: kind, wave, status and commit, what it comes after and what it unblocks, its `work_dirs`, evidence, the full status history, and its contract. The contract is the section of the paired impl file that describes the node. It is found by, in order: a heading that names the node, an envelope titled with the node, an unindented unit block that starts with the node, a gate or commit section for the node's wave, and finally every line that mentions the node. The panel names the rule that matched, so a wrong match is visible.
+
+`Esc` steps back one level: inspect, then select, then browse, then the list.
+
 ## Auto refresh
 
 The list and the open views refresh every 30 seconds. Only files whose modification time or size changed are re-read, and the selected entry, tab, focus and scroll position stay where they are. The title bar shows the interval and the time of the last refresh. A failed rescan keeps the last good data and says so in the footer.

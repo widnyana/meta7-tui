@@ -47,6 +47,14 @@ type model struct {
 	stat        statter
 	now         func() time.Time
 	lastRefresh time.Time
+	dmode       diagramState
+	selNode     string
+	savedX      int
+	savedY      int
+	drawn       struct {
+		key     string
+		diagram render.Diagram
+	}
 }
 
 func New(root discover.Root, entries []discover.Entry, cfg Config) tea.Model {
@@ -107,13 +115,27 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m model) detailAction(key string) (func(*model), bool) {
+	switch m.dmode {
+	case stateSelect:
+		if action, ok := selectActions[key]; ok {
+			return action, true
+		}
+	case stateInspect:
+		if action, ok := inspectActions[key]; ok {
+			return action, true
+		}
+	}
+	action, ok := detailActions[key]
+	return action, ok
+}
+
 func (m model) actionFor(key string) (func(*model), bool) {
 	if action, ok := globalActions[key]; ok {
 		return action, true
 	}
 	if m.focus == focusDetail {
-		action, ok := detailActions[key]
-		return action, ok
+		return m.detailAction(key)
 	}
 	action, ok := listActions[key]
 	return action, ok
@@ -167,6 +189,7 @@ var detailActions = map[string]func(*model){
 	"end":   func(m *model) { m.yoff = int(^uint(0) >> 1) },
 	"G":     func(m *model) { m.yoff = int(^uint(0) >> 1) },
 	"esc":   func(m *model) { m.focus = focusList },
+	"enter": func(m *model) { m.enterSelect() },
 }
 
 func (m *model) focusDetail() {
@@ -184,6 +207,7 @@ func (m model) pageRows() int {
 
 func (m *model) setTab(t tab) {
 	m.tab = t
+	m.dmode = stateBrowse
 	m.xoff, m.yoff = 0, 0
 }
 
@@ -202,6 +226,8 @@ func (m *model) moveTo(i int) {
 	next := min(max(i, 0), len(m.visible)-1)
 	if next != m.cursor {
 		m.xoff, m.yoff = 0, 0
+		m.dmode = stateBrowse
+		m.selNode = ""
 	}
 	m.cursor = next
 }
@@ -268,6 +294,7 @@ func (m *model) clamp() {
 		return
 	}
 	vw, vh := m.viewport()
+	m.validateSelection(d)
 	lines := m.linesFor(d)
 	widest := 0
 	for _, l := range lines {

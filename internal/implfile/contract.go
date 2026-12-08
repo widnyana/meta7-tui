@@ -27,15 +27,41 @@ var (
 
 func Extract(text string, t Target) Contract {
 	lines := strings.Split(strings.ReplaceAll(text, "\r", ""), "\n")
-	strategies := []func([]string, Target) (Contract, bool){
-		headingBlock, envelopeBlock, unitBlock, gateOrCommitBlock,
-	}
-	for _, strategy := range strategies {
-		if c, ok := strategy(lines, t); ok {
+	for _, candidate := range idCandidates(t) {
+		if c, ok := firstStrategy(lines, candidate); ok {
 			return c
 		}
 	}
-	return mentions(lines, t)
+	for _, candidate := range idCandidates(t) {
+		if c := mentions(lines, candidate); c.Found {
+			return c
+		}
+	}
+	return Contract{}
+}
+
+var wavePrefix = regexp.MustCompile(`^[Ww]\d+_(.+)$`)
+
+func idCandidates(t Target) []Target {
+	out := []Target{t}
+	if m := wavePrefix.FindStringSubmatch(t.ID); m != nil {
+		stripped := t
+		stripped.ID = m[1]
+		out = append(out, stripped)
+	}
+	return out
+}
+
+func firstStrategy(lines []string, t Target) (Contract, bool) {
+	strategies := []func([]string, Target) (Contract, bool){
+		headingBlock, envelopeBlock, unitBlock, gateOrCommitBlock, bulletBlock,
+	}
+	for _, strategy := range strategies {
+		if c, ok := strategy(lines, t); ok {
+			return c, true
+		}
+	}
+	return Contract{}, false
 }
 
 func idPattern(id string) *regexp.Regexp {
@@ -178,4 +204,47 @@ func block(source string, lines []string) Contract {
 		out = append(out[:maxContractLines], fmt.Sprintf("... %d more lines", len(lines)-maxContractLines))
 	}
 	return Contract{Found: true, Source: source, Lines: out}
+}
+
+func gateOrCommitWord(t Target) string {
+	kind := strings.ToLower(t.Kind + " " + t.ID)
+	switch {
+	case strings.Contains(kind, "gate"):
+		return "gate"
+	case strings.Contains(kind, "commit"):
+		return "commit"
+	}
+	return ""
+}
+
+func bulletBlock(lines []string, t Target) (Contract, bool) {
+	word := gateOrCommitWord(t)
+	wave := strings.TrimLeft(strings.ToLower(t.Wave), "w")
+	if word == "" || wave == "" {
+		return Contract{}, false
+	}
+	if word == "commit" {
+		re := regexp.MustCompile(`(?i)^\s*[-*]\s*commit[ _]*(wave[ _]*)?` + regexp.QuoteMeta(wave) + `\b`)
+		return firstBullet(lines, re)
+	}
+	unit, ok := unitBlock(lines, Target{ID: "W" + wave})
+	if !ok {
+		return Contract{}, false
+	}
+	return firstBullet(unit.Lines, regexp.MustCompile(`(?i)^\s*[-*]\s*gate\b`))
+}
+
+func firstBullet(lines []string, re *regexp.Regexp) (Contract, bool) {
+	for i, line := range lines {
+		if !re.MatchString(line) {
+			continue
+		}
+		indent := len(line) - len(strings.TrimLeft(line, " \t"))
+		end := i + 1
+		for end < len(lines) && strings.TrimSpace(lines[end]) != "" && len(lines[end])-len(strings.TrimLeft(lines[end], " \t")) > indent {
+			end++
+		}
+		return block(fmt.Sprintf("bullet, line %d: %s", i+1, strings.TrimSpace(line)), lines[i:end]), true
+	}
+	return Contract{}, false
 }

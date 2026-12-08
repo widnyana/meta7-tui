@@ -99,8 +99,12 @@ func (m model) footer() string {
 func (m model) hint() string {
 	wide := m.w >= shortHintWidth
 	switch {
+	case m.focus == focusDetail && m.dmode == stateSelect:
+		return "[" + m.selNode + "] ←↑↓→ move  Enter inspect  Esc back"
+	case m.focus == focusDetail && m.dmode == stateInspect:
+		return "[" + m.selNode + "] ↑↓ scroll  Esc back"
 	case m.focus == focusDetail && wide:
-		return "↑↓ scroll  ←→ pan  PgUp/PgDn  Esc back  1-4 tabs  q quit"
+		return "↑↓ scroll  ←→ pan  Enter select node  Esc back  1-4 tabs  q quit"
 	case m.focus == focusDetail:
 		return "↑↓ scroll  Esc back  q quit"
 	case wide:

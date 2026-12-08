@@ -13,6 +13,8 @@ import (
 
 type reader func(path string) (string, error)
 
+type nodeView = stategraph.Node
+
 type tab int
 
 const (
@@ -107,7 +109,7 @@ func (d doc) lines(t tab) []string {
 	var out []string
 	switch t {
 	case tabGraph:
-		out = d.graphLines()
+		out = d.graphLinesWith(d.diagram)
 	case tabImpl:
 		out = textLines(d.implText, "no impl file for this state graph")
 	case tabMermaid:
@@ -125,16 +127,16 @@ func (d doc) mermaidOrEmpty() string {
 	return d.mermaid
 }
 
-func (d doc) graphLines() []string {
+func (d doc) graphLinesWith(diagram render.Diagram) []string {
 	if d.entry.State == "" {
 		return []string{"no state graph file for this impl"}
 	}
 	if len(d.graph.Nodes) == 0 {
 		return append([]string{"no nodes could be parsed; showing the file as written", ""}, textLines(d.stateText, "")...)
 	}
-	out := append([]string{}, d.diagram.Lines...)
+	out := append([]string{}, diagram.Lines...)
 	out = append(out, "")
-	out = append(out, d.diagram.Back...)
+	out = append(out, diagram.Back...)
 	for _, o := range d.graph.Open {
 		out = append(out, "OPEN "+o)
 	}

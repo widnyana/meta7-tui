@@ -58,11 +58,13 @@ func (m *model) refresh(force bool) {
 	}
 	key, hadKey := m.selectedKey()
 	xoff, yoff := m.xoff, m.yoff
+	dmode, selNode := m.dmode, m.selNode
 	m.entries = entries
 	m.invalidate(force)
 	m.applyFilter()
 	if hadKey && m.selectKey(key) {
 		m.xoff, m.yoff = xoff, yoff
+		m.dmode, m.selNode = dmode, selNode
 	}
 	m.lastRefresh = m.now()
 	m.message = ""
