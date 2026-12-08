@@ -15,8 +15,14 @@ const (
 	listWidthMin = 26
 	chromeRows   = 2
 	headerRows   = 4
-	pageStep     = 10
 	columnStep   = 8
+)
+
+type focus int
+
+const (
+	focusList focus = iota
+	focusDetail
 )
 
 type model struct {
@@ -29,6 +35,7 @@ type model struct {
 	filter    string
 	filtering bool
 	tab       tab
+	focus     focus
 	xoff      int
 	yoff      int
 	w, h      int
@@ -75,36 +82,85 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if key == "q" || key == "ctrl+c" {
 		return m, tea.Quit
 	}
-	if action, ok := navActions[key]; ok {
+	if action, ok := m.actionFor(key); ok {
 		action(&m)
 		m.clamp()
 	}
 	return m, nil
 }
 
-var navActions = map[string]func(*model){
-	"up":     func(m *model) { m.move(-1) },
-	"k":      func(m *model) { m.move(-1) },
-	"down":   func(m *model) { m.move(1) },
-	"j":      func(m *model) { m.move(1) },
-	"home":   func(m *model) { m.moveTo(0) },
-	"g":      func(m *model) { m.moveTo(0) },
-	"end":    func(m *model) { m.moveTo(len(m.visible) - 1) },
-	"G":      func(m *model) { m.moveTo(len(m.visible) - 1) },
-	"pgup":   func(m *model) { m.yoff -= pageStep },
-	"pgdown": func(m *model) { m.yoff += pageStep },
-	"left":   func(m *model) { m.xoff -= columnStep },
-	"h":      func(m *model) { m.xoff -= columnStep },
-	"right":  func(m *model) { m.xoff += columnStep },
-	"l":      func(m *model) { m.xoff += columnStep },
-	"tab":    func(m *model) { m.setTab((m.tab + 1) % tabCount) },
-	"1":      func(m *model) { m.setTab(tabGraph) },
-	"2":      func(m *model) { m.setTab(tabImpl) },
-	"3":      func(m *model) { m.setTab(tabMermaid) },
-	"4":      func(m *model) { m.setTab(tabRaw) },
-	"a":      func(m *model) { m.toggleASCII() },
-	"R":      func(m *model) { m.rediscover() },
-	"/":      func(m *model) { m.filtering = true },
+func (m model) actionFor(key string) (func(*model), bool) {
+	if action, ok := globalActions[key]; ok {
+		return action, true
+	}
+	if m.focus == focusDetail {
+		action, ok := detailActions[key]
+		return action, ok
+	}
+	action, ok := listActions[key]
+	return action, ok
+}
+
+var globalActions = map[string]func(*model){
+	"pgup":      func(m *model) { m.scrollRows(-m.pageRows()) },
+	"b":         func(m *model) { m.scrollRows(-m.pageRows()) },
+	"pgdown":    func(m *model) { m.scrollRows(m.pageRows()) },
+	" ":         func(m *model) { m.scrollRows(m.pageRows()) },
+	"space":     func(m *model) { m.scrollRows(m.pageRows()) },
+	"ctrl+u":    func(m *model) { m.scrollRows(-m.pageRows() / 2) },
+	"ctrl+d":    func(m *model) { m.scrollRows(m.pageRows() / 2) },
+	"tab":       func(m *model) { m.setTab((m.tab + 1) % tabCount) },
+	"shift+tab": func(m *model) { m.setTab((m.tab + tabCount - 1) % tabCount) },
+	"1":         func(m *model) { m.setTab(tabGraph) },
+	"2":         func(m *model) { m.setTab(tabImpl) },
+	"3":         func(m *model) { m.setTab(tabMermaid) },
+	"4":         func(m *model) { m.setTab(tabRaw) },
+	"a":         func(m *model) { m.toggleASCII() },
+	"R":         func(m *model) { m.rediscover() },
+	"/":         func(m *model) { m.filtering = true },
+}
+
+var listActions = map[string]func(*model){
+	"up":    func(m *model) { m.move(-1) },
+	"k":     func(m *model) { m.move(-1) },
+	"down":  func(m *model) { m.move(1) },
+	"j":     func(m *model) { m.move(1) },
+	"home":  func(m *model) { m.moveTo(0) },
+	"g":     func(m *model) { m.moveTo(0) },
+	"end":   func(m *model) { m.moveTo(len(m.visible) - 1) },
+	"G":     func(m *model) { m.moveTo(len(m.visible) - 1) },
+	"enter": func(m *model) { m.focusDetail() },
+	"right": func(m *model) { m.focusDetail() },
+	"l":     func(m *model) { m.focusDetail() },
+}
+
+var detailActions = map[string]func(*model){
+	"up":    func(m *model) { m.scrollRows(-1) },
+	"k":     func(m *model) { m.scrollRows(-1) },
+	"down":  func(m *model) { m.scrollRows(1) },
+	"j":     func(m *model) { m.scrollRows(1) },
+	"left":  func(m *model) { m.xoff -= columnStep },
+	"h":     func(m *model) { m.xoff -= columnStep },
+	"right": func(m *model) { m.xoff += columnStep },
+	"l":     func(m *model) { m.xoff += columnStep },
+	"home":  func(m *model) { m.yoff = 0 },
+	"g":     func(m *model) { m.yoff = 0 },
+	"end":   func(m *model) { m.yoff = int(^uint(0) >> 1) },
+	"G":     func(m *model) { m.yoff = int(^uint(0) >> 1) },
+	"esc":   func(m *model) { m.focus = focusList },
+}
+
+func (m *model) focusDetail() {
+	if len(m.visible) > 0 {
+		m.focus = focusDetail
+	}
+}
+
+func (m *model) scrollRows(delta int) { m.yoff += delta }
+
+func (m model) pageRows() int {
+	_, vh := m.viewport()
+	return max(vh-1, 1)
 }
 
 func (m *model) setTab(t tab) {

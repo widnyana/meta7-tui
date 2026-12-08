@@ -1,0 +1,9 @@
+GRAPH meta7_tui_runtime_02
+# mode=impl  impl=.02.impl  created=2026-12-08  all nodes pending (E2)
+B1 = impl.subgraph(wave="1", status="pending", slug="focus-scroll", work_dirs=["internal/tui/model.go","internal/tui/view.go","internal/tui/model_test.go"])
+B2 = impl.subgraph(wave="2", status="pending", slug="small-terminals", work_dirs=["internal/tui/layout.go","internal/tui/view.go","internal/tui/layout_test.go"])
+B3 = impl.subgraph(wave="3", status="pending", slug="markdown-impl", work_dirs=["internal/tui/markdown.go","internal/tui/markdown_test.go","internal/tui/doc.go","go.mod","go.sum"])
+GATE = impl.gate(wave="4", status="pending", slug="check-tmux-real", work_dirs=["README.md"])
+COMMIT = impl.commit(wave="FINAL", status="pending")
+B1 -> B2 -> B3 -> GATE -> COMMIT
+B1.status = "running"   # 2026-12-08

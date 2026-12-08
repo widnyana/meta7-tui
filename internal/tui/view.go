@@ -14,6 +14,8 @@ var (
 	titleStyle    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
 	dimStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))
 	selectedStyle = lipgloss.NewStyle().Reverse(true)
+	restingStyle  = lipgloss.NewStyle().Bold(true).Underline(true)
+	focusedTitle  = lipgloss.NewStyle().Bold(true).Reverse(true).Foreground(lipgloss.Color("39"))
 	activeTab     = lipgloss.NewStyle().Bold(true).Underline(true).Foreground(lipgloss.Color("42"))
 	warnStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
 )
@@ -43,7 +45,10 @@ func (m model) footer() string {
 	if m.filtering {
 		return fit(warnStyle.Render("filter: ")+m.filter+"█", m.w)
 	}
-	hint := "↑↓ select  ←→ scroll  PgUp/PgDn  1-4 tabs  / filter  a ascii  R reload  q quit"
+	hint := "↑↓ select  Enter open  1-4 tabs  / filter  a ascii  R reload  q quit"
+	if m.focus == focusDetail {
+		hint = "↑↓ scroll  ←→ pan  PgUp/PgDn  Esc back  1-4 tabs  q quit"
+	}
 	if m.message != "" {
 		hint = m.message + "  ·  " + hint
 	}
@@ -66,8 +71,11 @@ func (m model) listPane(width, height int) []string {
 			break
 		}
 		line := fit(entryLabel(m.entries[m.visible[idx]]), width)
-		if idx == m.cursor {
+		switch {
+		case idx == m.cursor && m.focus == focusList:
 			line = selectedStyle.Render(line)
+		case idx == m.cursor:
+			line = restingStyle.Render(line)
 		}
 		rows[i] = line
 	}
@@ -97,7 +105,11 @@ func (m model) detailPane(height int) []string {
 		rows = append(rows, dimStyle.Render("no .impl or .state.graph files found under .harness"))
 		return pad(rows, height, width)
 	}
-	rows = append(rows, fit(titleStyle.Render(d.entry.Stem)+dimStyle.Render("  "+pairLabel(d.entry)), width))
+	stem := titleStyle.Render(d.entry.Stem)
+	if m.focus == focusDetail {
+		stem = focusedTitle.Render(" " + d.entry.Stem + " ")
+	}
+	rows = append(rows, fit(stem+dimStyle.Render("  "+pairLabel(d.entry)), width))
 	rows = append(rows, fit(dimStyle.Render(d.summaryLine()), width))
 	rows = append(rows, fit(implLine(d), width))
 	rows = append(rows, fit(m.tabBar(), width))

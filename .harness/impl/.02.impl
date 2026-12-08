@@ -1,0 +1,41 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: fix detail scrolling, support small terminal panes (zellij), render the Impl tab as markdown.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.02.state.graph
+SOURCE          : "bugs: down arrow does not scroll on any tab; must work in small terminal sizes (zellij panes); on the Impl tab render markdown. no mouse scrolling for now."
+
+## YOU NEVER
+- edit outside work_dirs; add stubs/TODOs/narrative comments; add mouse support; add attribution trailers to commits
+- let a rendered line exceed the terminal width, or panic on any terminal size
+
+## Work Units
+B1 focus and scroll (work_dirs: internal/tui/model.go, internal/tui/view.go, internal/tui/model_test.go)
+  - Focus list|detail; list focus: up/down/j/k/g/G select, Enter or Right moves to detail
+  - detail focus: up/down/j/k scroll lines, left/right/h/l scroll columns, Esc or Left back to list
+  - always: PgUp, PgDn, space, b, ctrl+d, ctrl+u scroll detail; Tab / Shift+Tab / 1-4 switch tabs
+  - focused pane title highlighted
+B2 small terminals (work_dirs: internal/tui/layout.go, internal/tui/view.go, internal/tui/layout_test.go)
+  - layout picked per resize: split (w>=80), stacked (40<=w<80, one screen at a time, Enter opens, Esc back), tiny (w<40 or h<12: one-line header, no summary row)
+  - w<10 or h<4: "terminal too small"
+  - no rendered line wider than the terminal; output height equals terminal height
+B3 markdown impl tab (work_dirs: internal/tui/markdown.go, internal/tui/markdown_test.go, internal/tui/doc.go, go.mod, go.sum)
+  - glamour, dark style, wrap at viewport width, preserve newlines; cache per (entry, width)
+  - render error falls back to raw text with a notice
+GATE (work_dirs: README.md)
+  - mise run check green; tmux runs at 60x20 and 40x15; real foras impls render
+  - README documents focus model, layouts, markdown
+
+## Verification
+mise run check; META7_TUI_HARNESS_REPO=/home/wid/workspaces/foras go test ./internal/tui -run RealHarness -v
+
+## Commit
+One commit per unit, explicit paths; no Co-Authored-By or other attribution trailer.
+
+## Completion
+All units done with SHAs in STATE_FILE.

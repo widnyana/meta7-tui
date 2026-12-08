@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -157,5 +158,89 @@ func TestEmptyEntriesView(t *testing.T) {
 	out := next.(model).View()
 	if !strings.Contains(out, "no entries") || !strings.Contains(out, "no .impl or .state.graph files found") {
 		t.Fatalf("view:\n%s", out)
+	}
+}
+
+func TestDownScrollsDetailOnEveryTab(t *testing.T) {
+	long := strings.Repeat("line\n", 80)
+	var graph strings.Builder
+	for i := 0; i < 80; i++ {
+		fmt.Fprintf(&graph, "N%d = impl.subgraph(status=\"done\")\n", i)
+		if i > 0 {
+			fmt.Fprintf(&graph, "N%d -> N%d\n", i-1, i)
+		}
+	}
+	entries := []discover.Entry{{Stem: "x", Bucket: discover.BucketActive, Impl: "/i", State: "/s"}}
+	files := map[string]string{"/i": long, "/s": graph.String()}
+	m := newModel(discover.Root{}, entries, fakeRead(files), nil)
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+	m = press(next.(model), tea.KeyMsg{Type: tea.KeyEnter})
+	if m.focus != focusDetail {
+		t.Fatalf("focus = %v", m.focus)
+	}
+	for _, key := range []string{"1", "2", "3", "4"} {
+		m = press(m, runes(key))
+		m = press(m, tea.KeyMsg{Type: tea.KeyDown})
+		m = press(m, tea.KeyMsg{Type: tea.KeyDown})
+		if m.yoff != 2 {
+			t.Fatalf("tab %s: yoff = %d after two Down presses", key, m.yoff)
+		}
+		m = press(m, tea.KeyMsg{Type: tea.KeyUp})
+		if m.yoff != 1 {
+			t.Fatalf("tab %s: yoff = %d after Up", key, m.yoff)
+		}
+	}
+}
+
+func TestDownMovesSelectionInListFocus(t *testing.T) {
+	m := press(fixtureModel(), tea.KeyMsg{Type: tea.KeyDown})
+	if m.cursor != 1 || m.yoff != 0 || m.focus != focusList {
+		t.Fatalf("cursor=%d yoff=%d focus=%v", m.cursor, m.yoff, m.focus)
+	}
+}
+
+func TestEscapeReturnsToList(t *testing.T) {
+	m := press(fixtureModel(), tea.KeyMsg{Type: tea.KeyEnter})
+	m = press(m, tea.KeyMsg{Type: tea.KeyEscape})
+	if m.focus != focusList {
+		t.Fatalf("focus = %v", m.focus)
+	}
+}
+
+func TestPageKeysScrollRegardlessOfFocus(t *testing.T) {
+	long := strings.Repeat("line\n", 200)
+	entries := []discover.Entry{{Stem: "x", Bucket: discover.BucketActive, State: "/s"}}
+	m := newModel(discover.Root{}, entries, fakeRead(map[string]string{"/s": long}), nil)
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+	m = press(next.(model), runes("4"))
+	m = press(m, tea.KeyMsg{Type: tea.KeyPgDown})
+	if m.focus != focusList || m.yoff == 0 {
+		t.Fatalf("focus=%v yoff=%d", m.focus, m.yoff)
+	}
+	before := m.yoff
+	m = press(m, tea.KeyMsg{Type: tea.KeyPgUp})
+	if m.yoff >= before {
+		t.Fatalf("yoff = %d, before %d", m.yoff, before)
+	}
+}
+
+func TestEndJumpsToBottomWithinBounds(t *testing.T) {
+	long := strings.Repeat("line\n", 100)
+	entries := []discover.Entry{{Stem: "x", Bucket: discover.BucketActive, State: "/s"}}
+	m := newModel(discover.Root{}, entries, fakeRead(map[string]string{"/s": long}), nil)
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+	m = press(next.(model), runes("4"))
+	m = press(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m = press(m, tea.KeyMsg{Type: tea.KeyEnd})
+	_, vh := m.viewport()
+	if m.yoff != 100-vh {
+		t.Fatalf("yoff = %d, want %d", m.yoff, 100-vh)
+	}
+}
+
+func TestShiftTabCyclesBackwards(t *testing.T) {
+	m := press(fixtureModel(), tea.KeyMsg{Type: tea.KeyShiftTab})
+	if m.tab != tabRaw {
+		t.Fatalf("tab = %v", m.tab)
 	}
 }
