@@ -1,0 +1,11 @@
+GRAPH meta7_tui_runtime
+# mode=impl  impl=.01.impl  created=2026-12-08  all nodes pending (E2)
+W1 = impl.subgraph(wave="1", status="pending", slug="scaffold-discover", work_dirs=["go.work","go.mod","cmd/","internal/discover/",".gitignore"])
+W2 = impl.subgraph(wave="2", status="pending", slug="stategraph", work_dirs=["internal/stategraph/","testdata/"])
+W3 = impl.subgraph(wave="3", status="pending", slug="layout", work_dirs=["internal/layout/"])
+W4 = impl.subgraph(wave="4", status="pending", slug="draw-mermaid", work_dirs=["internal/render/"])
+W5 = impl.subgraph(wave="5", status="pending", slug="tui", work_dirs=["internal/tui/","cmd/meta7-tui/"])
+W6 = impl.gate(wave="6", status="pending", slug="verify-docs", work_dirs=["README.md"])
+COMMIT = impl.commit(wave="FINAL", status="pending")
+W1 -> W2 -> W3 -> W4 -> W5 -> W6 -> COMMIT
+W1.status = "running"   # 2026-12-08

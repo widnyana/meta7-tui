@@ -1,0 +1,41 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: a Terminal UI that lists the .impl and .state.graph files of a meta7 `.harness/` directory, shows the impl x state-graph pairs, and draws the selected state graph as a diagram on the console.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (go.work, module github.com/widnyana/meta7-tui)
+STATE_FILE      : .harness/impl/.01.state.graph
+SOURCE          : "tui that draws all .state.graph files as ascii/mermaid diagrams on the console; runs without args; checks .harness/, lists .state.graph and .impl; shows impl x state-graph pairs and renders the graph"
+
+## YOU NEVER
+- edit outside work_dirs; leave stubs/TODOs/narrative comments; write to the scanned .harness/ (read-only tool)
+- draw the diagram only as text for an external renderer: the diagram is drawn on the console
+
+## Work Units
+W1 scaffold+discover (work_dirs: go.work, go.mod, cmd/, internal/discover/, .gitignore)
+  - root discovery: walk up from cwd to .harness/; impl root from meta7.yaml `impl:` else .harness/impl; buckets impl, done, impl_done, archive
+  - pair by stem (strip leading dot, .impl / .state.graph); orphans on both sides
+W2 stategraph (work_dirs: internal/stategraph/, testdata/)
+  - dialects: fbp-dsl, pipe-table, arrow-list, raw (no nodes)
+  - fold append lines, last entry wins; OPEN.n and violation.n; node kind, wave, status, slug, model, sha, note
+W3 layout (work_dirs: internal/layout/)
+  - longest-path ranks, cycle back-edges split out, in-rank ordering by barycenter
+W4 draw+mermaid (work_dirs: internal/render/)
+  - character canvas: box-drawing nodes, orthogonal routed edges, arrowheads, status colors via lipgloss
+  - mermaid flowchart source as export view
+W5 tui (work_dirs: internal/tui/, cmd/meta7-tui/)
+  - list, detail (impl summary + drawn graph), raw, mermaid, scroll both axes, filter, rediscover
+W6 verify+docs (work_dirs: README.md)
+  - gates below
+
+## Verification
+gofmt -l; go vet ./...; go test ./...; run against /home/wid/workspaces/foras to render every real state graph without error
+
+## Commit
+One commit per unit, explicit paths; Co-Authored-By trailer per session attribution.
+
+## Completion
+All units done with SHAs in STATE_FILE; every foras state graph renders.
