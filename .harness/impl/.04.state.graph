@@ -7,3 +7,13 @@ I4 = impl.subgraph(wave="4", status="pending", slug="select-inspect", work_dirs=
 GATE = impl.gate(wave="5", status="pending", slug="check-smoke-tmux")
 COMMIT = impl.commit(wave="FINAL", status="pending")
 I1 -> I2 -> I3 -> I4 -> GATE -> COMMIT
+I1.status = "running"   # 2026-12-08
+I1.status = "done"   commit_sha="b9794e0"   # check green; history, work_dirs, evidence parsed from real fixtures
+I2.status = "running"   # 2026-12-08
+I2.status = "done"   commit_sha="e92015d"   # check green; 11 extractor tests over fixtures from the 3 real impl styles
+I3.status = "running"   # 2026-12-08
+I3.status = "done"   commit_sha="5337ac8"   # check green; boxes, double-frame selection (ascii safe), neighbor nav tests
+I4.status = "running"   # 2026-12-08
+I4.status = "done"   commit_sha="ca4bb26"   # check green; 12 inspector tests incl. size matrix; tmux shows double-frame selection and inspect panel
+GATE.status = "done"   # real foras smoke: 289 nodes inspected, 207/229 with an impl got a contract (remaining 22 are not described in their impl); tmux verified
+COMMIT.status = "done"   commit_sha="ca4bb26"
