@@ -99,7 +99,7 @@ func (m model) hint() string {
 	case m.focus == focusDetail && wide:
 		return "↑↓ scroll  ←→ pan  PgUp/PgDn  Esc back  1-4 tabs  q quit"
 	case m.focus == focusDetail:
-		return "↑↓ scroll  Esc back  1-4  q quit"
+		return "↑↓ scroll  Esc back  q quit"
 	case wide:
 		return "↑↓ select  Enter open  1-4 tabs  / filter  a ascii  R reload  q quit"
 	}
