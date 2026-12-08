@@ -1,0 +1,24 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: render .43-reports-regression.state.graph (inline wave declarations, spaced colons, STATUS header, NOTES block).
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+STATE_FILE      : .harness/impl/.12.state.graph
+SOURCE          : "same issue: .harness/impl/.43-reports-regression.state.graph"
+
+## YOU NEVER
+- edit outside work_dirs; add attribution trailers; guess beyond the documented STATUS rules
+
+## Work Units
+I1 inline sections (work_dirs: internal/stategraph/sections.go, internal/stategraph/sections_test.go, testdata/, README.md)
+  - "WAVE n : A, B", "GATE WAVE n : G", "FINAL : C" declare nodes (kind gate/commit by name, wave n); "KEY : value" with spaces before the colon is a header
+  - STATUS header: wave_N_dispatched sets wave N nodes running, a done word sets all done, anything else leaves them pending; STATUS never becomes a node
+  - NOTES: section entries never become nodes
+GATE
+  - mise run check; foras smoke; tmux on .43
+
+## Commit
+One commit, explicit paths; no attribution trailer.

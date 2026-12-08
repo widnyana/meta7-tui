@@ -11,7 +11,10 @@ var (
 	headingLine = regexp.MustCompile(`^([A-Z][A-Z0-9_ ]*):\s*$`)
 	waveHeading = regexp.MustCompile(`^WAVE\s+(\w+?)(\s+GATES)?$`)
 	entryLine   = regexp.MustCompile(`^\s+([A-Za-z0-9_][A-Za-z0-9_.-]*):\s*(.*)$`)
-	topLine     = regexp.MustCompile(`^([A-Z][A-Z0-9_]*):\s*(.+)$`)
+	topLine     = regexp.MustCompile(`^([A-Z][A-Z0-9_]*)\s*:\s*(.+)$`)
+	inlineWave  = regexp.MustCompile(`^(GATE WAVE|WAVE)\s+(\w+)\s*:\s*(.+)$`)
+	inlineFinal = regexp.MustCompile(`^FINAL\s*:\s*(.+)$`)
+	runStatus   = regexp.MustCompile(`(?i)wave_(\w+)_dispatched`)
 	shaToken    = regexp.MustCompile(`\b[0-9a-f]{7,40}\b`)
 )
 
@@ -25,6 +28,7 @@ func parseSections(text string) (Graph, bool) {
 	b := &builder{graph: Graph{Raw: text, Dialect: DialectSections}, index: map[string]int{}, edges: map[Edge]bool{}}
 	scope := sectionScope{}
 	retries := map[string]string{}
+	inline := map[string]bool{}
 	for _, raw := range strings.Split(text, "\n") {
 		line := strings.TrimRight(raw, "\r")
 		switch {
@@ -32,12 +36,14 @@ func parseSections(text string) (Graph, bool) {
 		case headingLine.MatchString(line):
 			scope = scopeOf(headingLine.FindStringSubmatch(line)[1])
 		case strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t"):
-			if m := entryLine.FindStringSubmatch(line); m != nil && scope.title != "" {
+			if m := entryLine.FindStringSubmatch(line); m != nil && scope.title != "" && scope.title != "NOTES" {
 				b.sectionEntry(scope, m[1], m[2], retries)
 			}
 		default:
 			scope = sectionScope{}
-			b.topEntry(line)
+			if !b.inlineDeclaration(line, inline) {
+				b.topEntry(line)
+			}
 		}
 	}
 	for id, n := range retries {
@@ -48,6 +54,7 @@ func parseSections(text string) (Graph, bool) {
 	if len(b.graph.Nodes) == 0 {
 		return Graph{}, false
 	}
+	b.applyRunStatus(inline)
 	b.graph.Edges = waveEdges(b.graph.Nodes)
 	b.graph.Inferred = len(b.graph.Edges) > 0
 	return b.graph, true
@@ -65,6 +72,10 @@ func scopeOf(title string) sectionScope {
 
 func (b *builder) topEntry(line string) {
 	m := topLine.FindStringSubmatch(line)
+	if m != nil && (m[1] == "STATUS" || m[1] == "STATE") {
+		b.graph.Meta = append(b.graph.Meta, m[1]+": "+m[2])
+		return
+	}
 	if m == nil {
 		b.graph.Meta = append(b.graph.Meta, strings.TrimSpace(line))
 		return
@@ -190,4 +201,55 @@ func waveEdges(nodes []Node) []Edge {
 		prev = g.tails()
 	}
 	return edges
+}
+
+func (b *builder) inlineDeclaration(line string, inline map[string]bool) bool {
+	var scope sectionScope
+	var ids string
+	switch {
+	case inlineWave.MatchString(line):
+		m := inlineWave.FindStringSubmatch(line)
+		scope, ids = sectionScope{title: "WAVE " + m[2], wave: m[2], gates: m[1] == "GATE WAVE"}, m[3]
+	case inlineFinal.MatchString(line):
+		scope, ids = sectionScope{title: "FINAL", wave: "FINAL"}, inlineFinal.FindStringSubmatch(line)[1]
+	default:
+		return false
+	}
+	for _, id := range strings.Split(ids, ",") {
+		id = strings.TrimSpace(id)
+		if id == "" || strings.ContainsAny(id, " :") {
+			continue
+		}
+		n := b.node(id)
+		n.Wave, n.Kind = scope.wave, kindOf(scope, id)
+		n.Status, n.RawStat = StatusPending, "pending"
+		inline[id] = true
+	}
+	return true
+}
+
+func (b *builder) applyRunStatus(inline map[string]bool) {
+	var value string
+	for _, m := range b.graph.Meta {
+		if v, ok := strings.CutPrefix(m, "STATUS: "); ok {
+			value = v
+		}
+	}
+	if value == "" {
+		return
+	}
+	running := ""
+	if m := runStatus.FindStringSubmatch(value); m != nil {
+		running = m[1]
+	}
+	for i := range b.graph.Nodes {
+		n := &b.graph.Nodes[i]
+		switch {
+		case !inline[n.ID]:
+		case running != "" && n.Wave == running:
+			n.Status, n.RawStat = StatusRunning, "running"
+		case normalize(firstWord(value)) == StatusDone:
+			n.Status, n.RawStat = StatusDone, "done"
+		}
+	}
 }

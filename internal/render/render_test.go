@@ -217,3 +217,10 @@ func TestMermaidGroupsNodesByWave(t *testing.T) {
 		t.Fatalf("waveless graph must not get subgraphs")
 	}
 }
+
+func TestBoxWaveLabelUsesWavePrefixOnlyForNumbers(t *testing.T) {
+	out := strings.Join(Draw(parse("A = x.y(wave=\"2\", status=\"done\")\nB = x.y(wave=\"FINAL\", status=\"done\")\nA -> B\n"), Options{}).Lines, "\n")
+	if !strings.Contains(out, "done w2") || !strings.Contains(out, "done FINAL") || strings.Contains(out, "wFINAL") {
+		t.Fatalf("labels wrong:\n%s", out)
+	}
+}

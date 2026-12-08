@@ -93,3 +93,45 @@ func TestOtherDialectsStillWinOverSections(t *testing.T) {
 		t.Fatalf("prose must stay raw")
 	}
 }
+
+func TestInlineWaveDeclarationsAndRunStatus(t *testing.T) {
+	g := load(t, "sections_inline.state.graph")
+	if g.Dialect != DialectSections || len(g.Nodes) != 3 {
+		t.Fatalf("dialect=%s nodes=%d", g.Dialect, len(g.Nodes))
+	}
+	unit := nodeOf(t, g, "U_REGRESSION_CONTRACTS")
+	if unit.Wave != "1" || unit.Kind != "impl.subgraph" || unit.Status != StatusRunning {
+		t.Fatalf("unit = %+v", unit)
+	}
+	if nodeOf(t, g, "GATE_REGRESSION_CONTRACTS").Kind != "impl.gate" || nodeOf(t, g, "COMMIT_1").Kind != "impl.commit" {
+		t.Fatalf("kinds wrong")
+	}
+	if nodeOf(t, g, "GATE_REGRESSION_CONTRACTS").Status != StatusRunning || nodeOf(t, g, "COMMIT_1").Status != StatusPending {
+		t.Fatalf("the dispatched wave runs, FINAL stays pending")
+	}
+	for _, e := range [][2]string{{"U_REGRESSION_CONTRACTS", "GATE_REGRESSION_CONTRACTS"}, {"GATE_REGRESSION_CONTRACTS", "COMMIT_1"}} {
+		if !hasEdgeBetween(g, e[0], e[1]) {
+			t.Fatalf("missing edge %v", e)
+		}
+	}
+	if _, ok := g.Node("STATUS"); ok {
+		t.Fatalf("STATUS must not be a node")
+	}
+	if !g.Progress().Incomplete() {
+		t.Fatalf("a dispatched wave is incomplete: %+v", g.Progress())
+	}
+}
+
+func TestInlineStatusDoneMarksEverythingDone(t *testing.T) {
+	g := Parse("WAVE 1 : A\nGATE WAVE 1 : G\nFINAL : COMMIT_1\nSTATUS : complete\n")
+	if g.Dialect != DialectSections || g.Progress().Incomplete() {
+		t.Fatalf("dialect=%s progress=%+v", g.Dialect, g.Progress())
+	}
+}
+
+func TestNotesBlockNeverBecomesNodes(t *testing.T) {
+	g := Parse("WAVE 1 : A\nNOTES:\n  fix: something\n  other: thing\n")
+	if len(g.Nodes) != 1 {
+		t.Fatalf("nodes = %+v", g.Nodes)
+	}
+}

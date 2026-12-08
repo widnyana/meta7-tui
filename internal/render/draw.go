@@ -322,7 +322,7 @@ func describe(it layout.Item, n stategraph.Node) placed {
 	}
 	detail := status
 	if n.Wave != "" {
-		detail += " w" + n.Wave
+		detail += " " + waveText(n.Wave)
 	}
 	if n.SHA != "" {
 		detail += " @" + truncate(n.SHA, 7)

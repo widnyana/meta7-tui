@@ -91,7 +91,7 @@ func TestArrowListDefinesNodesFromEdges(t *testing.T) {
 }
 
 func TestProseOnlyIsRaw(t *testing.T) {
-	g := load(t, "raw.state.graph")
+	g := load(t, "prose.state.graph")
 	if g.Dialect != DialectRaw || len(g.Nodes) != 0 || g.Raw == "" {
 		t.Fatalf("dialect=%s nodes=%d", g.Dialect, len(g.Nodes))
 	}

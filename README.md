@@ -56,6 +56,8 @@ Press `Enter` on a box to open its detail: kind, wave, status and commit, what i
 
 Graphs written as indented sections are parsed too: `WAVE n:` and `WAVE n GATES:` headings with `ID: status (note)` entries underneath, `FINAL:`, `RETRY_COUNTS:`, and other named sections such as `GATES:`. Edges are inferred from wave order (units, then gates, then the commit, then the next wave) and the summary line says so.
 
+Inline declarations work too: `WAVE n : A, B`, `GATE WAVE n : G` and `FINAL : C` define nodes (spaces before the colon are fine). Such nodes start as pending. A `STATUS : wave_N_dispatched` header marks wave N running, and a `STATUS` of a done word marks everything done. `STATUS` and the `NOTES:` block are never nodes.
+
 ## Incomplete work
 
 Each list row starts with a marker computed from the state graph: `●` still has pending, running or open work, `✗` has a failed node, `✓` is complete, and a blank means there is no state graph to measure (impl-only entries are never guessed). At 30 columns or more the row ends with counts: `3p` pending or running nodes, `1f` failed, `2o` open items. The detail header says `incomplete: ...` or `complete`. Type `/!` to list only incomplete entries; add text after `!` to also match names. Long header lines wrap to the pane width instead of being cut.
