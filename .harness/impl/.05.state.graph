@@ -16,3 +16,7 @@ GATE.status = "done"   # mise run check green; real foras smoke: 108 entries, 22
 OPEN.1 = "tmux visual check of the Waves tab and the wave gutter on real foras graphs was not run; covered by unit tests and the real-harness smoke only"
 COMMIT.status = "done"   commit_sha="%s"
 OPEN.1.closed = "tmux check done 2026-12-08 on foras .82: gutter labels w1..w6/FINAL, Waves tab rows with progress/gate/commit, Enter on wave 3 selected U_MANAGER in the diagram"
+violation.1 = "E4 V3 and COMMIT were recorded with commit_sha=%s (printf escape) and OPEN.1 was closed with a non-standard OPEN.1.closed line. Corrected by append, retroactive, 2026-12-08"
+V3.status = "done"   commit_sha="0eecef0"   # retroactive correction of the literal %s
+COMMIT.status = "done"   commit_sha="0eecef0"   # retroactive correction of the literal %s
+OPEN.1.status = "closed"   evidence="tmux check done on foras .82: gutter labels w1..w6/FINAL, Waves tab rows, Enter on wave 3 selected U_MANAGER"   # retroactive, replaces the OPEN.1.closed line

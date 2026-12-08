@@ -1,0 +1,16 @@
+GRAPH meta7_tui_runtime_10
+# mode=impl  impl=.10.impl  created=2026-12-08  all nodes pending (E2)
+S1 = impl.subgraph(wave="1", status="pending", slug="sections-dialect", work_dirs=["internal/stategraph/sections.go","internal/stategraph/sections_test.go","internal/stategraph/stategraph.go","testdata/"])
+G1 = impl.subgraph(wave="2", status="pending", slug="progress-indicator", work_dirs=["internal/stategraph/progress.go","internal/stategraph/progress_test.go","internal/tui/","README.md"])
+GATE = impl.gate(wave="3", status="pending", slug="check-smoke-tmux")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+S1 -> G1 -> GATE -> COMMIT
+S1.status = "running"   # 2026-12-08
+S1.status = "done"   commit_sha="37e167a"   # check green; 3 real fixtures (cdp, tools-profiles, w3), waves/gates/commits, retries, pending PUSH
+G1.status = "running"   # 2026-12-08
+FIX05 = impl.subgraph(wave="2", status="pending", slug="repair-05-state", work_dirs=[".harness/impl/.05.state.graph"])
+FIX05.status = "running"   # 2026-12-08
+FIX05.status = "done"   # appended 3 corrections plus violation.1 to .05.state.graph; verified by parse below
+G1.status = "done"   commit_sha="ef4ab9f"   # check green; markers/counts/filter/header wrap; real foras smoke: 108 entries, 63 drawn (was 22), 750 nodes inspected; tmux 110x30 and 44x16
+GATE.status = "done"   # mise run check green; foras smoke; tmux verified. NOT run: tmux at 40x15 exactly (44x16 used)
+COMMIT.status = "done"   commit_sha="ef4ab9f"
