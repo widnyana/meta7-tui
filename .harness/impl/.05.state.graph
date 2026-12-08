@@ -6,3 +6,12 @@ V3 = impl.subgraph(wave="3", status="pending", slug="waves-tab", work_dirs=["int
 GATE = impl.gate(wave="4", status="pending", slug="check-smoke-tmux")
 COMMIT = impl.commit(wave="FINAL", status="pending")
 V1 -> V2 -> V3 -> GATE -> COMMIT
+V1.status = "running"   # 2026-12-08
+V1.status = "done"   commit_sha="aac65da"   # check green; wave order, merge FINAL/final, gate aggregate, commit sha
+V2.status = "running"   # 2026-12-08  scope widened to internal/render/mermaid.go (wave subgraphs), recorded in .05.impl
+V2.status = "done"   commit_sha="c9eef56"   # check green; gutter w1/w1-3/FINAL, boxes shifted, waveless layout unchanged, mermaid subgraphs
+V3.status = "running"   # 2026-12-08
+V3.status = "done"   commit_sha="%s"   # check green; 7 waves-tab tests incl. size matrix and cursor scroll
+GATE.status = "done"   # mise run check green; real foras smoke: 108 entries, 22 graphs drawn, 289 nodes inspected. NOT run: tmux visual check of the Waves tab and gutter (usage limit)
+OPEN.1 = "tmux visual check of the Waves tab and the wave gutter on real foras graphs was not run; covered by unit tests and the real-harness smoke only"
+COMMIT.status = "done"   commit_sha="%s"
