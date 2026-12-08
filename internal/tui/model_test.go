@@ -63,7 +63,7 @@ func TestSelectionClampsAtEnds(t *testing.T) {
 
 func TestViewDrawsPairedGraph(t *testing.T) {
 	out := fixtureModel().View()
-	for _, want := range []string{"1-alpha", "impl + state graph", "task: build alpha", "┌", "▼", "OPEN OPEN.1"} {
+	for _, want := range []string{"1-alpha", "impl + state graph", "task: build alpha", "┌", "▼", "items: press 6"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("view missing %q:\n%s", want, out)
 		}
@@ -240,7 +240,7 @@ func TestEndJumpsToBottomWithinBounds(t *testing.T) {
 
 func TestShiftTabCyclesBackwards(t *testing.T) {
 	m := press(fixtureModel(), tea.KeyMsg{Type: tea.KeyShiftTab})
-	if m.tab != tabWaves {
+	if m.tab != tabOpen {
 		t.Fatalf("tab = %v", m.tab)
 	}
 }

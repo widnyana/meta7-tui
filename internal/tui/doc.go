@@ -23,15 +23,16 @@ const (
 	tabMermaid
 	tabRaw
 	tabWaves
+	tabOpen
 	tabCount
 )
 
 func (t tab) label() string {
-	return [...]string{"1 Diagram", "2 Impl", "3 Mermaid", "4 Raw", "5 Waves"}[t]
+	return [...]string{"1 Diagram", "2 Impl", "3 Mermaid", "4 Raw", "5 Waves", "6 Open"}[t]
 }
 
 func (t tab) short() string {
-	return [...]string{"1:Graph", "2:Impl", "3:Mmd", "4:Raw", "5:Wave"}[t]
+	return [...]string{"1:Graph", "2:Impl", "3:Mmd", "4:Raw", "5:Wave", "6:Open"}[t]
 }
 
 type doc struct {
@@ -74,7 +75,10 @@ func buildDoc(e discover.Entry, read reader, opt render.Options) doc {
 }
 
 func deriveEdges(g *stategraph.Graph, implText string) string {
-	if len(g.Edges) > 0 || len(g.Nodes) < 2 {
+	if len(g.Edges) > 0 {
+		return chainQueue(g)
+	}
+	if len(g.Nodes) < 2 {
 		return ""
 	}
 	ids := make([]string, 0, len(g.Nodes))
@@ -131,7 +135,8 @@ func (d doc) summaryLine() string {
 	for _, k := range keys {
 		parts = append(parts, fmt.Sprintf("%d %s", counts[k], k))
 	}
-	line := fmt.Sprintf("%s · %d nodes (%s) · open %d · violations %d", g.Dialect, len(g.Nodes), strings.Join(parts, ", "), len(g.Open), len(g.Violations))
+	open, closed := g.OpenCount()
+	line := fmt.Sprintf("%s · %d nodes (%s) · open %d · closed %d · violations %d", g.Dialect, len(g.Nodes), strings.Join(parts, ", "), open, closed, len(g.Violations))
 	if g.Inferred {
 		line += " · edges inferred"
 	}
@@ -152,6 +157,8 @@ func (d doc) lines(t tab) []string {
 		out = textLines(d.mermaidOrEmpty(), "no nodes to export")
 	case tabWaves:
 		out = d.waveLines(-1)
+	case tabOpen:
+		out = d.openLines(80)
 	default:
 		out = textLines(d.stateText, "no state graph file")
 	}
@@ -175,13 +182,7 @@ func (d doc) graphLinesWith(diagram render.Diagram) []string {
 	out := append([]string{}, diagram.Lines...)
 	out = append(out, "")
 	out = append(out, diagram.Back...)
-	for _, o := range d.graph.Open {
-		out = append(out, "OPEN "+o)
-	}
-	for _, v := range d.graph.Violations {
-		out = append(out, "VIOLATION "+v)
-	}
-	return out
+	return append(out, d.itemPointer()...)
 }
 
 func problemLines(problems []string) []string {
@@ -199,4 +200,32 @@ func textLines(text, empty string) []string {
 	text = strings.ReplaceAll(text, "\r", "")
 	text = strings.ReplaceAll(text, "\t", "    ")
 	return strings.Split(strings.TrimRight(text, "\n"), "\n")
+}
+
+func chainQueue(g *stategraph.Graph) string {
+	linked := map[string]bool{}
+	hasOut := map[string]bool{}
+	for _, e := range g.Edges {
+		linked[e.From], linked[e.To] = true, true
+		hasOut[e.From] = true
+	}
+	var queue []string
+	sink := ""
+	for _, n := range g.Nodes {
+		switch {
+		case !linked[n.ID]:
+			queue = append(queue, n.ID)
+		case !hasOut[n.ID]:
+			sink = n.ID
+		}
+	}
+	if len(queue) < 2 || sink == "" {
+		return ""
+	}
+	prev := sink
+	for _, id := range queue {
+		g.Edges = append(g.Edges, stategraph.Edge{From: prev, To: id})
+		prev = id
+	}
+	return "queue chained after " + sink + " (file order)"
 }

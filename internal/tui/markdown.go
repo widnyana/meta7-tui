@@ -55,6 +55,9 @@ func (m *model) linesFor(d doc) []string {
 		return m.diagramLines(d)
 	case tabWaves:
 		return m.wavesLines(d)
+	case tabOpen:
+		width, _ := m.viewport()
+		return append(problemLines(d.problems), d.openLines(width)...)
 	}
 	return d.lines(m.tab)
 }

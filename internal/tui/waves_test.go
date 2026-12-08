@@ -96,8 +96,9 @@ func TestEnterOnWaveJumpsToItsFirstNodeInTheDiagram(t *testing.T) {
 func TestWavesTabCyclesWithTabKeys(t *testing.T) {
 	m := wavesModel(120, 30, wavedState)
 	m = press(m, tea.KeyMsg{Type: tea.KeyTab})
+	m = press(m, tea.KeyMsg{Type: tea.KeyTab})
 	if m.tab != tabGraph {
-		t.Fatalf("Tab after Waves must wrap to Diagram, got %v", m.tab)
+		t.Fatalf("Tab after Open must wrap to Diagram, got %v", m.tab)
 	}
 }
 

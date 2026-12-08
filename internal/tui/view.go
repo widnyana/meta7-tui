@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -106,7 +105,7 @@ func (m model) hint() string {
 	case m.focus == focusDetail && m.tab == tabWaves:
 		return "↑↓ wave  Enter show in diagram  Esc back  q quit"
 	case m.focus == focusDetail && wide:
-		return "↑↓ scroll  ←→ pan  Enter select node  Esc back  1-5 tabs  q quit"
+		return "↑↓ scroll  ←→ pan  Enter select node  Esc back  1-6 tabs  q quit"
 	case m.focus == focusDetail:
 		return "↑↓ scroll  Esc back  q quit"
 	case wide:
@@ -184,6 +183,8 @@ func (m model) detailHeader(d doc, width int) []string {
 		stem + dimStyle.Render("  "+pairLabel(d.entry)),
 		dimStyle.Render(d.summaryLine()),
 		implLine(d),
+		m.pathLine("impl:  ", d.entry.Impl, width),
+		m.pathLine("state: ", d.entry.State, width),
 		m.tabBar(width),
 	}
 }
@@ -209,7 +210,7 @@ func implLine(d doc) string {
 	if kind := d.implSummary.Get("IMPL_TYPE"); kind != "" {
 		return dimStyle.Render("impl: " + kind)
 	}
-	return dimStyle.Render("impl: " + filepath.Base(d.entry.Impl))
+	return dimStyle.Render("task: -")
 }
 
 func (m model) tabBar(width int) string {

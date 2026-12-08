@@ -14,6 +14,7 @@ const DefaultRefresh = 30 * time.Second
 
 type Config struct {
 	Refresh time.Duration
+	Cwd     string
 }
 
 type tickMsg time.Time

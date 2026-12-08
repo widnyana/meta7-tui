@@ -37,7 +37,7 @@ Focus is either the list or the detail pane. The focused pane is highlighted.
 | detail | `g G` `Home End` | top / bottom |
 | detail | `Esc` | back to the list |
 | any | `PgUp PgDn` `b` `Space` `Ctrl+u Ctrl+d` | page scroll |
-| any | `1`-`5`, `Tab`, `Shift+Tab` | switch tab |
+| any | `1`-`6`, `Tab`, `Shift+Tab` | switch tab |
 | any | `/` | filter by name (`Enter` keep, `Esc` clear) |
 | any | `a` | ASCII-only glyphs |
 | any | `R` | rescan now, re-reading every file |
@@ -51,6 +51,12 @@ On the Diagram tab, with focus in the detail pane, press `Enter` to select a box
 Press `Enter` on a box to open its detail: kind, wave, status and commit, what it comes after and what it unblocks, its `work_dirs`, evidence, the full status history, and its contract. The contract is the section of the paired impl file that describes the node. It is found by, in order: a heading that names the node, an envelope titled with the node, an unindented unit block that starts with the node, a gate or commit section for the node's wave, and finally every line that mentions the node. The panel names the rule that matched, so a wrong match is visible.
 
 `Esc` steps back one level: inspect, then select, then browse, then the list.
+
+## Open items and paths
+
+Tab `6` lists the graph's `OPEN.n` and `violation.n` items: violations, then open items, then closed ones dimmed, each wrapped to the width with its closing evidence. A line like `OPEN.3.status = "closed"` closes item 3 and never adds an item. The Diagram tab only shows a one-line pointer to this tab. The header shows the impl and state graph paths relative to the directory the tool was started in, shortened from the left when the pane is narrow.
+
+When a graph has edges but also two or more nodes with none (a queue of units written after a decision node), those nodes are chained in file order after the last node that has no outgoing edge. The summary line says `queue chained after <node> (file order)`.
 
 ## Sparse state graphs
 

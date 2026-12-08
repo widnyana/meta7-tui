@@ -35,6 +35,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	_, err = tea.NewProgram(tui.New(root, entries, tui.Config{Refresh: *refresh}), tea.WithAltScreen()).Run()
+	_, err = tea.NewProgram(tui.New(root, entries, tui.Config{Refresh: *refresh, Cwd: cwd}), tea.WithAltScreen()).Run()
 	return err
 }

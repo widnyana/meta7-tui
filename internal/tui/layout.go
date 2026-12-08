@@ -46,7 +46,7 @@ func (s shape) headerRows() int {
 	if s.compact {
 		return 1
 	}
-	return 4
+	return 6
 }
 
 func (m model) shape() shape { return pickShape(m.w, m.h) }

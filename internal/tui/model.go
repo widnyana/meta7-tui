@@ -162,6 +162,7 @@ var globalActions = map[string]func(*model){
 	"3":         func(m *model) { m.setTab(tabMermaid) },
 	"4":         func(m *model) { m.setTab(tabRaw) },
 	"5":         func(m *model) { m.setTab(tabWaves) },
+	"6":         func(m *model) { m.setTab(tabOpen) },
 	"a":         func(m *model) { m.toggleASCII() },
 	"R":         func(m *model) { m.refresh(true) },
 	"p":         func(m *model) { m.paused = !m.paused },
