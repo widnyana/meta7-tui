@@ -1,0 +1,10 @@
+GRAPH meta7_tui_runtime_08
+# mode=impl  impl=.08.impl  created=2026-12-08  all nodes pending (E2)
+I1 = impl.subgraph(wave="1", status="pending", slug="install-script", work_dirs=["scripts/install.sh","mise.toml"])
+GATE = impl.gate(wave="2", status="pending", slug="install-output")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+I1 -> GATE -> COMMIT
+I1.status = "running"   # 2026-12-08
+I1.status = "done"   commit_sha="4cba85e"   # script moved; mise shows "sh scripts/install.sh"
+GATE.status = "done"   # install ok, mode 755, check green; removed .cache/.local that my unset-HOME test had created in the repo
+COMMIT.status = "done"   commit_sha="4cba85e"

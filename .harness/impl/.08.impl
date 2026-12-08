@@ -1,0 +1,19 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: fix the confusing `mise run install` output (mise echoed only the first script line) by moving the script to a file.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+STATE_FILE      : .harness/impl/.08.state.graph
+SOURCE          : "bug: [install] $ : \"${HOME:?HOME is not set}\" ... installed ..."
+
+## Work Units
+I1 script (work_dirs: scripts/install.sh, mise.toml)
+  - scripts/install.sh holds the install logic; mise task runs `sh scripts/install.sh`
+GATE
+  - mise run install shows `[install] $ sh scripts/install.sh`; installed binary mode 755; git status clean; mise run check
+
+## Commit
+One commit, explicit paths; no attribution trailer.
