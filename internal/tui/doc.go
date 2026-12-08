@@ -42,23 +42,13 @@ type doc struct {
 	implText    string
 	implSummary implfile.Summary
 	stateText   string
+	edgeNote    string
 	problems    []string
 	stamp       string
 }
 
 func buildDoc(e discover.Entry, read reader, opt render.Options) doc {
 	d := doc{entry: e}
-	if e.State != "" {
-		text, err := read(e.State)
-		if err != nil {
-			d.problems = append(d.problems, "state graph: "+err.Error())
-		} else {
-			d.stateText = text
-			d.graph = stategraph.Parse(text)
-			d.diagram = render.Draw(d.graph, opt)
-			d.mermaid = render.Mermaid(d.graph)
-		}
-	}
 	if e.Impl != "" {
 		text, err := read(e.Impl)
 		if err != nil {
@@ -68,7 +58,49 @@ func buildDoc(e discover.Entry, read reader, opt render.Options) doc {
 			d.implSummary = implfile.Summarize(text)
 		}
 	}
+	if e.State != "" {
+		text, err := read(e.State)
+		if err != nil {
+			d.problems = append(d.problems, "state graph: "+err.Error())
+		} else {
+			d.stateText = text
+			d.graph = stategraph.Parse(text)
+			d.edgeNote = deriveEdges(&d.graph, d.implText)
+			d.diagram = render.Draw(d.graph, opt)
+			d.mermaid = render.Mermaid(d.graph)
+		}
+	}
 	return d
+}
+
+func deriveEdges(g *stategraph.Graph, implText string) string {
+	if len(g.Edges) > 0 || len(g.Nodes) < 2 {
+		return ""
+	}
+	ids := make([]string, 0, len(g.Nodes))
+	var chain []string
+	for _, n := range g.Nodes {
+		ids = append(ids, n.ID)
+		if n.Kind != "impl" {
+			chain = append(chain, n.ID)
+		}
+	}
+	deps := implfile.DependsOn(implText, ids)
+	for _, id := range ids {
+		for _, from := range deps[id] {
+			g.Edges = append(g.Edges, stategraph.Edge{From: from, To: id})
+		}
+	}
+	if len(g.Edges) > 0 {
+		return "edges from impl"
+	}
+	for i := 0; i+1 < len(chain); i++ {
+		g.Edges = append(g.Edges, stategraph.Edge{From: chain[i], To: chain[i+1]})
+	}
+	if len(g.Edges) == 0 {
+		return ""
+	}
+	return "edges inferred (file order)"
 }
 
 func (d doc) summaryLine() string {
@@ -102,6 +134,9 @@ func (d doc) summaryLine() string {
 	line := fmt.Sprintf("%s · %d nodes (%s) · open %d · violations %d", g.Dialect, len(g.Nodes), strings.Join(parts, ", "), len(g.Open), len(g.Violations))
 	if g.Inferred {
 		line += " · edges inferred"
+	}
+	if d.edgeNote != "" {
+		line += " · " + d.edgeNote
 	}
 	return line
 }

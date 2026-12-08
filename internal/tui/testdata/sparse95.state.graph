@@ -1,0 +1,11 @@
+impl95 = impl(file=".95-pi-coordinator-lsp-progress.impl", status="running")   # 2026-12-08
+a_cfg.status = "pending"
+p_driver.status = "pending"
+p_lib.status = "pending"
+p_cli.status = "pending"
+p_slim.status = "pending"
+p_docs.status = "pending"
+p_gate.status = "pending"
+OPEN.1 = "rust: no Rust code in foras or eyay-toolkits; the rust-analyzer entry is idle until a Cargo project is opened. rustc/cargo not installed at 2026-12-08; mise has rust and rust-analyzer."
+OPEN.2 = "workers launched with PI_WORKER_LSP=1 see only the GLOBAL lsp.json (project-local config is rejected in non-interactive mode)."
+OPEN.3 = "codegraph index is per checkout; worktrees have none: prompts must pass projectPath of the main checkout."

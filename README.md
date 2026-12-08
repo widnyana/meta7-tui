@@ -52,6 +52,10 @@ Press `Enter` on a box to open its detail: kind, wave, status and commit, what i
 
 `Esc` steps back one level: inspect, then select, then browse, then the list.
 
+## Sparse state graphs
+
+Some state graphs have only status lines: nodes but no edges. The tool then reads `(depends on a, b)` and `depends on all` from the paired impl's unit bullets (a gate with no stated dependency follows every earlier unit). With no impl, or nothing found, it chains the nodes in file order, leaving the run node (kind `impl`) out. The summary line says `edges from impl` or `edges inferred (file order)`. Graphs that declare their own edges are never touched.
+
 ## Auto refresh
 
 The list and the open views refresh every 30 seconds. Only files whose modification time or size changed are re-read, and the selected entry, tab, focus and scroll position stay where they are. The title bar shows the interval and the time of the last refresh. A failed rescan keeps the last good data and says so in the footer.
