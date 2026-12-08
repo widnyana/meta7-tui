@@ -1,0 +1,10 @@
+GRAPH meta7_tui_runtime_07
+# mode=impl  impl=.07.impl  created=2026-12-08  all nodes pending (E2)
+I1 = impl.subgraph(wave="1", status="pending", slug="install-task", work_dirs=["mise.toml","README.md"])
+GATE = impl.gate(wave="2", status="pending", slug="install-twice")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+I1 -> GATE -> COMMIT
+I1.status = "running"   # 2026-12-08
+I1.status = "done"   commit_sha="fb20add"   # task added
+GATE.status = "done"   # install ran twice ok; mode 755; no temp files left; unset HOME fails; mise run check green
+COMMIT.status = "done"   commit_sha="fb20add"

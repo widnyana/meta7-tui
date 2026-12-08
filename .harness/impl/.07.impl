@@ -1,0 +1,27 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: add `mise run install`.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.07.state.graph
+SOURCE          : "add `mise run install` to meta7-tui, goal: install production build to $HOME/.local/bin/ replace existing if any"
+
+## YOU NEVER
+- edit outside work_dirs; add attribution trailers to commits; write to the scanned .harness/
+
+## Work Units
+I1 install task (work_dirs: mise.toml, README.md)
+  - task install: depends build; mkdir -p $HOME/.local/bin; copy bin/meta7-tui to a temp file in that dir with mode 0755; mv -f into place (atomic replace)
+  - fail if HOME is unset
+GATE
+  - mise run install twice; installed binary mode 0755 and runs; mise run check
+
+## Commit
+One commit, explicit paths; no attribution trailer.
+
+## Completion
+I1 and GATE done with SHAs in STATE_FILE.
