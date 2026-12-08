@@ -46,7 +46,7 @@ func Waves(g Graph) []Wave {
 	for _, label := range order {
 		out = append(out, *byLabel[label])
 	}
-	sort.SliceStable(out, func(i, j int) bool { return waveLess(out[i].Label, out[j].Label) })
+	sort.SliceStable(out, func(i, j int) bool { return WaveLess(out[i].Label, out[j].Label) })
 	return out
 }
 
@@ -82,7 +82,7 @@ func mergeGate(current, next Status, first bool) Status {
 	return current
 }
 
-func waveLess(a, b string) bool {
+func WaveLess(a, b string) bool {
 	an, aerr := strconv.Atoi(a)
 	bn, berr := strconv.Atoi(b)
 	switch {

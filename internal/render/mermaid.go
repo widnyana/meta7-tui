@@ -27,12 +27,19 @@ func Mermaid(g stategraph.Graph) string {
 	for i, n := range g.Nodes {
 		safe[n.ID] = fmt.Sprintf("n%d", i)
 	}
-	for _, n := range g.Nodes {
-		label := escape(n.ID)
-		if n.RawStat != "" {
-			label += "<br/>" + escape(n.RawStat)
+	grouped := map[string]bool{}
+	for _, w := range stategraph.Waves(g) {
+		fmt.Fprintf(&b, "    subgraph wave_%d[\"Wave %s\"]\n", len(grouped), escape(w.Label))
+		for _, id := range w.Nodes {
+			writeNode(&b, g, safe, id, "        ")
+			grouped[id] = true
 		}
-		fmt.Fprintf(&b, "    %s[\"%s\"]\n", safe[n.ID], label)
+		b.WriteString("    end\n")
+	}
+	for _, n := range g.Nodes {
+		if !grouped[n.ID] {
+			writeNode(&b, g, safe, n.ID, "    ")
+		}
 	}
 	for _, e := range g.Edges {
 		from, okFrom := safe[e.From]
@@ -60,4 +67,13 @@ func mermaidClassName(s stategraph.Status) string {
 
 func escape(s string) string {
 	return strings.NewReplacer(`"`, "'", "<", "&lt;", ">", "&gt;").Replace(s)
+}
+
+func writeNode(b *strings.Builder, g stategraph.Graph, safe map[string]string, id, indent string) {
+	n, _ := g.Node(id)
+	label := escape(n.ID)
+	if n.RawStat != "" {
+		label += "<br/>" + escape(n.RawStat)
+	}
+	fmt.Fprintf(b, "%s%s[\"%s\"]\n", indent, safe[n.ID], label)
 }

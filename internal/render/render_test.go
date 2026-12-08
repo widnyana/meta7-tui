@@ -172,3 +172,48 @@ func TestNeighborSkipsDummyOnlyRanks(t *testing.T) {
 		t.Fatalf("up from C = %q", id)
 	}
 }
+
+const waved = "A = x.y(wave=\"1\", status=\"done\")\nB = x.y(wave=\"2\", status=\"done\")\nC = x.y(wave=\"FINAL\", status=\"pending\")\nA -> B -> C\n"
+
+func TestGutterLabelsEachRankWithItsWave(t *testing.T) {
+	d := Draw(parse(waved), Options{})
+	out := strings.Join(d.Lines, "\n")
+	for _, want := range []string{"w1", "w2", "FINAL"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q:\n%s", want, out)
+		}
+	}
+	for _, b := range d.Boxes {
+		if b.X < len("FINAL")+1 {
+			t.Fatalf("box %+v overlaps the gutter", b)
+		}
+	}
+}
+
+func TestGutterShowsRangeForMixedRank(t *testing.T) {
+	g := parse("A = x.y(wave=\"1\", status=\"done\")\nB = x.y(wave=\"3\", status=\"done\")\nR = x.y(wave=\"1\", status=\"done\")\nR -> A\nR -> B\n")
+	out := strings.Join(Draw(g, Options{}).Lines, "\n")
+	if !strings.Contains(out, "w1-3") {
+		t.Fatalf("mixed rank must show a range:\n%s", out)
+	}
+}
+
+func TestNoGutterWithoutWaves(t *testing.T) {
+	d := Draw(parse(pair), Options{})
+	a, _ := d.Box("A")
+	if a.X != 2 {
+		t.Fatalf("waveless graph must keep its layout, A.X = %d", a.X)
+	}
+}
+
+func TestMermaidGroupsNodesByWave(t *testing.T) {
+	out := Mermaid(parse(waved))
+	for _, want := range []string{`subgraph wave_0["Wave 1"]`, `subgraph wave_2["Wave FINAL"]`, "end", "n0 --> n1"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(Mermaid(parse(pair)), "subgraph") {
+		t.Fatalf("waveless graph must not get subgraphs")
+	}
+}

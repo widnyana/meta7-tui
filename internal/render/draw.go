@@ -2,6 +2,7 @@ package render
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -56,6 +57,7 @@ const (
 	classSkipped
 	classUnknown
 	classSelected
+	classWave
 )
 
 type cell struct {
@@ -150,6 +152,7 @@ type scene struct {
 	laneCount  []int
 	rankY      []int
 	canvasSize [2]int
+	waveLabels []string
 }
 
 func Draw(g stategraph.Graph, opt Options) Diagram {
@@ -161,6 +164,7 @@ func Draw(g stategraph.Graph, opt Options) Diagram {
 	cv := newCanvas(sc.canvasSize[0], sc.canvasSize[1])
 	sc.drawEdges(cv)
 	sc.drawNodes(cv, opt.Selected)
+	sc.drawGutter(cv)
 
 	d := Diagram{Width: sc.canvasSize[0], Lines: cv.render(opt), Boxes: sc.boxes()}
 	for _, b := range lay.Back {
@@ -186,8 +190,9 @@ func buildScene(lay layout.Layout, g stategraph.Graph) *scene {
 	for _, n := range g.Nodes {
 		nodes[n.ID] = n
 	}
-	rows, width := place(lay, nodes)
-	sc := &scene{lay: lay, rows: rows, byID: map[string]*placed{}, linksFrom: map[int][]layout.Edge{}}
+	labels := rankWaveLabels(lay, nodes)
+	rows, width := place(lay, nodes, gutterWidth(labels))
+	sc := &scene{lay: lay, rows: rows, waveLabels: labels, byID: map[string]*placed{}, linksFrom: map[int][]layout.Edge{}}
 	for r := range rows {
 		for i := range rows[r] {
 			sc.byID[rows[r][i].item.ID] = &rows[r][i]
@@ -276,7 +281,7 @@ func (sc *scene) drawNodes(cv *canvas, selected string) {
 	}
 }
 
-func place(lay layout.Layout, nodes map[string]stategraph.Node) ([][]placed, int) {
+func place(lay layout.Layout, nodes map[string]stategraph.Node, gutter int) ([][]placed, int) {
 	rows := make([][]placed, len(lay.Ranks))
 	widest := 0
 	rowWidths := make([]int, len(lay.Ranks))
@@ -298,9 +303,9 @@ func place(lay layout.Layout, nodes map[string]stategraph.Node) ([][]placed, int
 			widest = total
 		}
 	}
-	canvasWidth := widest + 2
+	canvasWidth := widest + 2 + gutter
 	for r := range rows {
-		x := 1 + (widest-rowWidths[r])/2
+		x := 1 + gutter + (widest-rowWidths[r])/2
 		for i := range rows[r] {
 			rows[r][i].x = x
 			x += rows[r][i].w + boxGap
@@ -468,6 +473,7 @@ var palette = map[class]lipgloss.Style{
 	classSkipped:  lipgloss.NewStyle().Foreground(lipgloss.Color("240")),
 	classUnknown:  lipgloss.NewStyle().Foreground(lipgloss.Color("250")),
 	classSelected: lipgloss.NewStyle().Foreground(lipgloss.Color("39")).Bold(true),
+	classWave:     lipgloss.NewStyle().Foreground(lipgloss.Color("243")),
 }
 
 func (c *canvas) render(opt Options) []string {
@@ -520,4 +526,62 @@ func oddWidth(w int) int {
 		return w + 1
 	}
 	return w
+}
+
+func rankWaveLabels(lay layout.Layout, nodes map[string]stategraph.Node) []string {
+	labels := make([]string, len(lay.Ranks))
+	for r, items := range lay.Ranks {
+		seen := map[string]bool{}
+		var waves []string
+		for _, it := range items {
+			if it.Dummy {
+				continue
+			}
+			w := stategraph.NormalizeWave(nodes[it.ID].Wave)
+			if w != "" && !seen[w] {
+				seen[w] = true
+				waves = append(waves, w)
+			}
+		}
+		labels[r] = waveRangeLabel(waves)
+	}
+	return labels
+}
+
+func waveRangeLabel(waves []string) string {
+	if len(waves) == 0 {
+		return ""
+	}
+	sort.SliceStable(waves, func(i, j int) bool { return stategraph.WaveLess(waves[i], waves[j]) })
+	first := waveText(waves[0])
+	if len(waves) == 1 {
+		return first
+	}
+	return first + "-" + strings.TrimPrefix(waveText(waves[len(waves)-1]), "w")
+}
+
+func waveText(w string) string {
+	if _, err := strconv.Atoi(w); err == nil {
+		return "w" + w
+	}
+	return w
+}
+
+func gutterWidth(labels []string) int {
+	widest := 0
+	for _, l := range labels {
+		widest = max(widest, utf8.RuneCountInString(l))
+	}
+	if widest == 0 {
+		return 0
+	}
+	return widest + 1
+}
+
+func (sc *scene) drawGutter(cv *canvas) {
+	for r, label := range sc.waveLabels {
+		if label != "" {
+			cv.text(0, sc.rankY[r]+1, label, classWave)
+		}
+	}
 }

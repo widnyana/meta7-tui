@@ -17,8 +17,9 @@ SOURCE          : "make it supports waves too"
 ## Work Units
 V1 wave model (work_dirs: internal/stategraph/waves.go, internal/stategraph/waves_test.go)
   - Waves(graph): label, nodes, done/total, gate status, commit sha; order 0..N, FINAL last
-V2 gutter (work_dirs: internal/render/draw.go, internal/render/draw_test.go)
+V2 gutter (work_dirs: internal/render/draw.go, internal/render/draw_test.go, internal/render/mermaid.go)
   - wave label per rank band in a left gutter (w1, w1-2 when mixed); no gutter when no node has a wave
+  - mermaid export groups nodes into one subgraph per wave (scope widened to render/mermaid.go on 2026-12-08)
 V3 waves tab (work_dirs: internal/tui/waves.go, internal/tui/waves_test.go, internal/tui/doc.go, internal/tui/model.go, internal/tui/view.go, README.md)
   - key 5 tab: one row per wave with progress bar, gate, commit; Enter on a row jumps to the Diagram tab with that wave's first node selected
 GATE
