@@ -101,3 +101,74 @@ func TestMermaidEscapesQuotes(t *testing.T) {
 		t.Fatalf("quote not escaped")
 	}
 }
+
+const diamond = "A = x.y(status=\"done\")\nB = x.y(status=\"done\")\nC = x.y(status=\"running\")\nD = x.y(status=\"pending\")\nA -> B\nA -> C\nB -> D\nC -> D\nA -> D\n"
+
+func TestBoxesExposeGeometryForRealNodesOnly(t *testing.T) {
+	d := Draw(parse(diamond), Options{})
+	if len(d.Boxes) != 4 {
+		t.Fatalf("boxes = %+v", d.Boxes)
+	}
+	a, ok := d.Box("A")
+	if !ok || a.Rank != 0 || a.H != boxHeight || a.W < 5 {
+		t.Fatalf("A = %+v", a)
+	}
+	dBox, _ := d.Box("D")
+	if dBox.Rank != 2 || dBox.Y <= a.Y {
+		t.Fatalf("D = %+v", dBox)
+	}
+	for _, b := range d.Boxes {
+		if strings.HasPrefix(b.ID, "~") {
+			t.Fatalf("dummy leaked: %+v", b)
+		}
+	}
+}
+
+func TestSelectedBoxUsesDoubleFrameEvenWithoutColor(t *testing.T) {
+	d := Draw(parse(pair), Options{Selected: "A"})
+	out := strings.Join(d.Lines, "\n")
+	if !strings.Contains(out, "╔") || strings.Count(out, "┌") != 1 {
+		t.Fatalf("only A must be double-framed:\n%s", out)
+	}
+	ascii := strings.Join(Draw(parse(pair), Options{Selected: "A", ASCIIOnly: true}).Lines, "\n")
+	if !strings.Contains(ascii, "=") {
+		t.Fatalf("selection must stay visible in ascii mode:\n%s", ascii)
+	}
+}
+
+func TestNeighborMovesSpatially(t *testing.T) {
+	d := Draw(parse(diamond), Options{})
+	if id, ok := Neighbor(d.Boxes, "A", Down); !ok || (id != "B" && id != "C") {
+		t.Fatalf("down from A = %q %v", id, ok)
+	}
+	b, _ := Neighbor(d.Boxes, "A", Down)
+	other := "C"
+	if b == "C" {
+		other = "B"
+	}
+	if id, ok := Neighbor(d.Boxes, b, Right); ok && id != other {
+		t.Fatalf("right of %s = %q", b, id)
+	}
+	if id, ok := Neighbor(d.Boxes, "D", Up); !ok || (id != "B" && id != "C") {
+		t.Fatalf("up from D = %q %v", id, ok)
+	}
+	if _, ok := Neighbor(d.Boxes, "A", Up); ok {
+		t.Fatalf("nothing above A")
+	}
+	if _, ok := Neighbor(d.Boxes, "D", Down); ok {
+		t.Fatalf("nothing below D")
+	}
+	if _, ok := Neighbor(d.Boxes, "ghost", Down); ok {
+		t.Fatalf("unknown id must not navigate")
+	}
+}
+
+func TestNeighborSkipsDummyOnlyRanks(t *testing.T) {
+	d := Draw(parse("A = x.y(status=\"done\")\nB = x.y(status=\"done\")\nC = x.y(status=\"done\")\nA -> B\nB -> C\nA -> C\n"), Options{})
+	if id, ok := Neighbor(d.Boxes, "A", Down); !ok || id != "B" {
+		t.Fatalf("down from A = %q", id)
+	}
+	if id, ok := Neighbor(d.Boxes, "C", Up); !ok || id != "B" {
+		t.Fatalf("up from C = %q", id)
+	}
+}

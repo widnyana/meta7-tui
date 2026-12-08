@@ -26,12 +26,21 @@ const (
 type Options struct {
 	Color     bool
 	ASCIIOnly bool
+	Selected  string
+}
+
+type Box struct {
+	ID   string
+	X, Y int
+	W, H int
+	Rank int
 }
 
 type Diagram struct {
 	Lines []string
 	Width int
 	Back  []string
+	Boxes []Box
 }
 
 type class int
@@ -46,6 +55,7 @@ const (
 	classEvolved
 	classSkipped
 	classUnknown
+	classSelected
 )
 
 type cell struct {
@@ -150,9 +160,9 @@ func Draw(g stategraph.Graph, opt Options) Diagram {
 	sc := buildScene(lay, g)
 	cv := newCanvas(sc.canvasSize[0], sc.canvasSize[1])
 	sc.drawEdges(cv)
-	sc.drawNodes(cv)
+	sc.drawNodes(cv, opt.Selected)
 
-	d := Diagram{Width: sc.canvasSize[0], Lines: cv.render(opt)}
+	d := Diagram{Width: sc.canvasSize[0], Lines: cv.render(opt), Boxes: sc.boxes()}
 	for _, b := range lay.Back {
 		d.Back = append(d.Back, "back-edge: "+b.From+" -> "+b.To)
 	}
@@ -238,7 +248,19 @@ func (sc *scene) drawEdges(cv *canvas) {
 	}
 }
 
-func (sc *scene) drawNodes(cv *canvas) {
+func (sc *scene) boxes() []Box {
+	var out []Box
+	for r, row := range sc.rows {
+		for _, p := range row {
+			if !p.item.Dummy {
+				out = append(out, Box{ID: p.item.ID, X: p.x, Y: p.y, W: p.w, H: boxHeight, Rank: r})
+			}
+		}
+	}
+	return out
+}
+
+func (sc *scene) drawNodes(cv *canvas, selected string) {
 	exits := map[string]bool{}
 	for _, l := range sc.lay.Links {
 		exits[l.From] = true
@@ -249,7 +271,7 @@ func (sc *scene) drawNodes(cv *canvas) {
 				cv.vertical(p.center(), p.y, p.y+boxHeight-1)
 				continue
 			}
-			drawBox(cv, p, exits[p.item.ID])
+			drawBox(cv, p, exits[p.item.ID], p.item.ID == selected)
 		}
 	}
 }
@@ -315,26 +337,37 @@ func truncate(s string, limit int) string {
 	return string(runes[:limit-2]) + ".."
 }
 
-func drawBox(cv *canvas, p placed, hasExit bool) {
+type frame struct{ horizontal, vertical, topLeft, topRight, bottomLeft, bottomRight rune }
+
+var (
+	singleFrame = frame{'─', '│', '┌', '┐', '└', '┘'}
+	doubleFrame = frame{'═', '║', '╔', '╗', '╚', '╝'}
+)
+
+func drawBox(cv *canvas, p placed, hasExit, selected bool) {
+	f, cl := singleFrame, p.status
+	if selected {
+		f, cl = doubleFrame, classSelected
+	}
 	top, bottom := p.y, p.y+boxHeight-1
 	for x := p.x + 1; x < p.x+p.w-1; x++ {
-		cv.put(x, top, '─', p.status)
-		cv.put(x, bottom, '─', p.status)
+		cv.put(x, top, f.horizontal, cl)
+		cv.put(x, bottom, f.horizontal, cl)
 	}
-	cv.put(p.x, top, '┌', p.status)
-	cv.put(p.x+p.w-1, top, '┐', p.status)
-	cv.put(p.x, bottom, '└', p.status)
-	cv.put(p.x+p.w-1, bottom, '┘', p.status)
+	cv.put(p.x, top, f.topLeft, cl)
+	cv.put(p.x+p.w-1, top, f.topRight, cl)
+	cv.put(p.x, bottom, f.bottomLeft, cl)
+	cv.put(p.x+p.w-1, bottom, f.bottomRight, cl)
 	for row := 1; row <= 2; row++ {
-		cv.put(p.x, p.y+row, '│', p.status)
-		cv.put(p.x+p.w-1, p.y+row, '│', p.status)
+		cv.put(p.x, p.y+row, f.vertical, cl)
+		cv.put(p.x+p.w-1, p.y+row, f.vertical, cl)
 		for x := p.x + 1; x < p.x+p.w-1; x++ {
-			cv.put(x, p.y+row, ' ', p.status)
+			cv.put(x, p.y+row, ' ', cl)
 		}
-		cv.text(p.x+2, p.y+row, p.lines[row-1], p.status)
+		cv.text(p.x+2, p.y+row, p.lines[row-1], cl)
 	}
 	if hasExit {
-		cv.put(p.center(), bottom, '┬', p.status)
+		cv.put(p.center(), bottom, '┬', cl)
 	}
 }
 
@@ -422,17 +455,19 @@ var asciiGlyph = map[rune]rune{
 	'┌': '+', '┐': '+', '└': '+', '┘': '+',
 	'├': '+', '┤': '+', '┬': '+', '┴': '+', '┼': '+',
 	'─': '-', '│': '|', '▼': 'v',
+	'═': '=', '║': '|', '╔': '+', '╗': '+', '╚': '+', '╝': '+',
 }
 
 var palette = map[class]lipgloss.Style{
-	classEdge:    lipgloss.NewStyle().Foreground(lipgloss.Color("244")),
-	classPending: lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
-	classRunning: lipgloss.NewStyle().Foreground(lipgloss.Color("214")).Bold(true),
-	classDone:    lipgloss.NewStyle().Foreground(lipgloss.Color("42")),
-	classFailed:  lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true),
-	classEvolved: lipgloss.NewStyle().Foreground(lipgloss.Color("141")),
-	classSkipped: lipgloss.NewStyle().Foreground(lipgloss.Color("240")),
-	classUnknown: lipgloss.NewStyle().Foreground(lipgloss.Color("250")),
+	classEdge:     lipgloss.NewStyle().Foreground(lipgloss.Color("244")),
+	classPending:  lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
+	classRunning:  lipgloss.NewStyle().Foreground(lipgloss.Color("214")).Bold(true),
+	classDone:     lipgloss.NewStyle().Foreground(lipgloss.Color("42")),
+	classFailed:   lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true),
+	classEvolved:  lipgloss.NewStyle().Foreground(lipgloss.Color("141")),
+	classSkipped:  lipgloss.NewStyle().Foreground(lipgloss.Color("240")),
+	classUnknown:  lipgloss.NewStyle().Foreground(lipgloss.Color("250")),
+	classSelected: lipgloss.NewStyle().Foreground(lipgloss.Color("39")).Bold(true),
 }
 
 func (c *canvas) render(opt Options) []string {
