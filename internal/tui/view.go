@@ -103,12 +103,14 @@ func (m model) hint() string {
 		return "[" + m.selNode + "] ←↑↓→ move  Enter inspect  Esc back"
 	case m.focus == focusDetail && m.dmode == stateInspect:
 		return "[" + m.selNode + "] ↑↓ scroll  Esc back"
+	case m.focus == focusDetail && m.tab == tabWaves:
+		return "↑↓ wave  Enter show in diagram  Esc back  q quit"
 	case m.focus == focusDetail && wide:
-		return "↑↓ scroll  ←→ pan  Enter select node  Esc back  1-4 tabs  q quit"
+		return "↑↓ scroll  ←→ pan  Enter select node  Esc back  1-5 tabs  q quit"
 	case m.focus == focusDetail:
 		return "↑↓ scroll  Esc back  q quit"
 	case wide:
-		return "↑↓ select  Enter open  1-4 tabs  / filter  a ascii  R reload  q quit"
+		return "↑↓ select  Enter open  1-5 tabs  / filter  a ascii  R reload  q quit"
 	}
 	pos := fmt.Sprintf("%d/%d ", min(m.cursor+1, len(m.visible)), len(m.visible))
 	return pos + "Enter open  / filter  q quit"

@@ -240,7 +240,7 @@ func TestEndJumpsToBottomWithinBounds(t *testing.T) {
 
 func TestShiftTabCyclesBackwards(t *testing.T) {
 	m := press(fixtureModel(), tea.KeyMsg{Type: tea.KeyShiftTab})
-	if m.tab != tabRaw {
+	if m.tab != tabWaves {
 		t.Fatalf("tab = %v", m.tab)
 	}
 }

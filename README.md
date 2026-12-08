@@ -20,6 +20,9 @@ The detail pane has four tabs:
 | `2` | Impl | the paired `.impl` file rendered as markdown |
 | `3` | Mermaid | the same graph as `flowchart TD` source |
 | `4` | Raw | the state graph file as written |
+| `5` | Waves | one row per wave: progress bar, done count, gate status, commit sha, node ids. `Enter` on a row opens that wave's first node in the diagram |
+
+When nodes have a `wave`, the diagram labels each rank with its wave in a left gutter (`w1`, `w1-3` when a rank mixes waves, `FINAL`), and the Mermaid export groups nodes into one subgraph per wave.
 
 ## Keys
 
@@ -34,7 +37,7 @@ Focus is either the list or the detail pane. The focused pane is highlighted.
 | detail | `g G` `Home End` | top / bottom |
 | detail | `Esc` | back to the list |
 | any | `PgUp PgDn` `b` `Space` `Ctrl+u Ctrl+d` | page scroll |
-| any | `1`-`4`, `Tab`, `Shift+Tab` | switch tab |
+| any | `1`-`5`, `Tab`, `Shift+Tab` | switch tab |
 | any | `/` | filter by name (`Enter` keep, `Esc` clear) |
 | any | `a` | ASCII-only glyphs |
 | any | `R` | rescan now, re-reading every file |

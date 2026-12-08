@@ -53,6 +53,8 @@ func (m *model) linesFor(d doc) []string {
 		return m.implLines(d, width)
 	case tabGraph:
 		return m.diagramLines(d)
+	case tabWaves:
+		return m.wavesLines(d)
 	}
 	return d.lines(m.tab)
 }

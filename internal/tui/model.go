@@ -49,6 +49,7 @@ type model struct {
 	lastRefresh time.Time
 	dmode       diagramState
 	selNode     string
+	waveCursor  int
 	savedX      int
 	savedY      int
 	drawn       struct {
@@ -126,6 +127,11 @@ func (m model) detailAction(key string) (func(*model), bool) {
 			return action, true
 		}
 	}
+	if m.tab == tabWaves {
+		if action, ok := wavesActions[key]; ok {
+			return action, true
+		}
+	}
 	action, ok := detailActions[key]
 	return action, ok
 }
@@ -155,6 +161,7 @@ var globalActions = map[string]func(*model){
 	"2":         func(m *model) { m.setTab(tabImpl) },
 	"3":         func(m *model) { m.setTab(tabMermaid) },
 	"4":         func(m *model) { m.setTab(tabRaw) },
+	"5":         func(m *model) { m.setTab(tabWaves) },
 	"a":         func(m *model) { m.toggleASCII() },
 	"R":         func(m *model) { m.refresh(true) },
 	"p":         func(m *model) { m.paused = !m.paused },
@@ -228,6 +235,7 @@ func (m *model) moveTo(i int) {
 		m.xoff, m.yoff = 0, 0
 		m.dmode = stateBrowse
 		m.selNode = ""
+		m.waveCursor = 0
 	}
 	m.cursor = next
 }
