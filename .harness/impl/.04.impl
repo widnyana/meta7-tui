@@ -1,0 +1,38 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: node inspector: select a box on the Diagram tab, Enter shows its detail and the contract from the impl file.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.04.state.graph
+SOURCE          : "on the diagram view: can see detailed info about the selected box, eg: B1-B5, Gate, Commit. user can select and then press enter, then it can see what's the contract for that parts"
+
+## YOU NEVER
+- edit outside work_dirs; add stubs/TODOs/narrative comments; write to the scanned .harness/ (the tool is read-only); add attribution trailers to commits
+- let a rendered line exceed the terminal width
+
+## Work Units
+I1 state graph detail (work_dirs: internal/stategraph/, testdata/)
+  - Node gets WorkDirs, Evidence, History (status, note, sha per update)
+I2 contract extractor (work_dirs: internal/implfile/contract.go, internal/implfile/contract_test.go, testdata/)
+  - Contract(text, node): heading block, envelope block, column-0 unit block, gate/commit by wave, fallback lines mentioning id; each result carries its source label; cap 400 lines
+  - fixtures from the three real styles (.93 headings, .43 envelope, .83 unit block)
+I3 box geometry and selection (work_dirs: internal/render/draw.go, internal/render/draw_test.go)
+  - Diagram exposes Boxes; Options.Selected highlights one box
+I4 select and inspect modes (work_dirs: internal/tui/inspect.go, internal/tui/inspect_test.go, internal/tui/model.go, internal/tui/view.go, README.md)
+  - Diagram tab, detail focus: Enter selects; arrows move spatially (up/down rank, left/right in rank, dummies skipped); view follows the selection
+  - Enter on a box opens the inspect panel (header, edges, work_dirs, evidence, history, contract rendered as markdown with its source label); Esc steps back inspect, select, browse
+GATE
+  - mise run check; real foras smoke inspects every node of every drawn graph without error; tmux at 60x20 and 40x15
+
+## Verification
+mise run check; META7_TUI_HARNESS_REPO=/home/wid/workspaces/foras go test ./internal/tui -run RealHarness -v; tmux runs at 60x20 and 40x15
+
+## Commit
+One commit per unit, explicit paths; no Co-Authored-By or other attribution trailer.
+
+## Completion
+All units done with SHAs in STATE_FILE.

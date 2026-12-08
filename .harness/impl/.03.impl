@@ -1,0 +1,35 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: auto refresh of the entry list and open views, default every 30 seconds.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.03.state.graph
+SOURCE          : "add auto refresh, default is per 30 seconds"
+
+## YOU NEVER
+- edit outside work_dirs; add stubs/TODOs/narrative comments; write to the scanned .harness/ (the tool is read-only); add attribution trailers to commits
+- let a rendered line exceed the terminal width
+
+## Work Units
+R1 refresh engine (work_dirs: internal/tui/refresh.go, internal/tui/refresh_test.go, internal/tui/model.go, internal/discover/)
+  - tea tick every interval; rescan entries; keep cursor on (bucket, stem), tab, focus, scroll
+  - stat stamp (mtime+size) per cached doc; re-read and re-parse only changed docs; drop their markdown cache
+  - failed rescan keeps last good data and shows 'refresh failed: ...'
+  - p pauses and resumes; R forces a refresh
+R2 flag, footer, docs (work_dirs: cmd/meta7-tui/main.go, internal/tui/view.go, README.md)
+  - --refresh duration, default 30s, 0 disables; footer shows interval and last refresh time
+GATE
+  - mise run check; fake-clock refresh test keeps cursor, tab and scroll; tmux shows the footer update
+
+## Verification
+mise run check; META7_TUI_HARNESS_REPO=/home/wid/workspaces/foras go test ./internal/tui -run RealHarness -v; tmux runs at 60x20 and 40x15
+
+## Commit
+One commit per unit, explicit paths; no Co-Authored-By or other attribution trailer.
+
+## Completion
+All units done with SHAs in STATE_FILE.

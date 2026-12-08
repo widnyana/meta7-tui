@@ -1,0 +1,7 @@
+GRAPH meta7_tui_runtime_03
+# mode=impl  impl=.03.impl  created=2026-12-08  all nodes pending (E2)
+R1 = impl.subgraph(wave="1", status="pending", slug="refresh-engine", work_dirs=["internal/tui/refresh.go","internal/tui/refresh_test.go","internal/tui/model.go","internal/discover/"])
+R2 = impl.subgraph(wave="2", status="pending", slug="flag-footer-docs", work_dirs=["cmd/meta7-tui/main.go","internal/tui/view.go","README.md"])
+GATE = impl.gate(wave="3", status="pending", slug="check-fake-clock-tmux")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+R1 -> R2 -> GATE -> COMMIT

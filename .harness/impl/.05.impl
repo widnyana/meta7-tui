@@ -1,0 +1,34 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: wave support: wave labels in the diagram and a Waves tab.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.05.state.graph
+SOURCE          : "make it supports waves too"
+
+## YOU NEVER
+- edit outside work_dirs; add stubs/TODOs/narrative comments; write to the scanned .harness/ (the tool is read-only); add attribution trailers to commits
+- let a rendered line exceed the terminal width
+
+## Work Units
+V1 wave model (work_dirs: internal/stategraph/waves.go, internal/stategraph/waves_test.go)
+  - Waves(graph): label, nodes, done/total, gate status, commit sha; order 0..N, FINAL last
+V2 gutter (work_dirs: internal/render/draw.go, internal/render/draw_test.go)
+  - wave label per rank band in a left gutter (w1, w1-2 when mixed); no gutter when no node has a wave
+V3 waves tab (work_dirs: internal/tui/waves.go, internal/tui/waves_test.go, internal/tui/doc.go, internal/tui/model.go, internal/tui/view.go, README.md)
+  - key 5 tab: one row per wave with progress bar, gate, commit; Enter on a row jumps to the Diagram tab with that wave's first node selected
+GATE
+  - mise run check; real foras smoke renders waves for every graph; tmux at 60x20 and 40x15
+
+## Verification
+mise run check; META7_TUI_HARNESS_REPO=/home/wid/workspaces/foras go test ./internal/tui -run RealHarness -v; tmux runs at 60x20 and 40x15
+
+## Commit
+One commit per unit, explicit paths; no Co-Authored-By or other attribution trailer.
+
+## Completion
+All units done with SHAs in STATE_FILE.

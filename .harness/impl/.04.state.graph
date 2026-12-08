@@ -1,0 +1,9 @@
+GRAPH meta7_tui_runtime_04
+# mode=impl  impl=.04.impl  created=2026-12-08  all nodes pending (E2)
+I1 = impl.subgraph(wave="1", status="pending", slug="graph-detail", work_dirs=["internal/stategraph/","testdata/"])
+I2 = impl.subgraph(wave="2", status="pending", slug="contract-extractor", work_dirs=["internal/implfile/contract.go","internal/implfile/contract_test.go","testdata/"])
+I3 = impl.subgraph(wave="3", status="pending", slug="box-geometry", work_dirs=["internal/render/draw.go","internal/render/draw_test.go"])
+I4 = impl.subgraph(wave="4", status="pending", slug="select-inspect", work_dirs=["internal/tui/inspect.go","internal/tui/inspect_test.go","internal/tui/model.go","internal/tui/view.go","README.md"])
+GATE = impl.gate(wave="5", status="pending", slug="check-smoke-tmux")
+COMMIT = impl.commit(wave="FINAL", status="pending")
+I1 -> I2 -> I3 -> I4 -> GATE -> COMMIT
