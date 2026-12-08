@@ -1,0 +1,28 @@
+# Identity
+
+IMPL COORDINATOR for meta7-tui. Task: render .refactor-plan.state.graph properly (open items, queue nodes) and show impl/state paths relative to PWD.
+
+CURRENT_NAME    : meta7-tui
+PROJECT_REPO    : /home/wid/workspaces/meta7-tui
+MODE            : impl
+IMPL_TYPE       : code
+TOOLCHAIN       : go (mise tasks)
+STATE_FILE      : .harness/impl/.09.state.graph
+SOURCE          : "refactor-plan state graph has tons of open items. make it rendered properly in meta7-tui" + "also add relative path from PWD to impl and stategraph files"
+
+## YOU NEVER
+- edit outside work_dirs; add attribution trailers; write to the scanned .harness/; let a line exceed terminal width
+
+## Work Units
+P1 parser open items (work_dirs: internal/stategraph/stategraph.go, internal/stategraph/stategraph_test.go, testdata/)
+  - OpenItem{ID,Text,Status,Evidence}; Graph.Items; "OPEN.n.status = closed" updates item n and never creates one; violations likewise
+T1 tui (work_dirs: internal/tui/doc.go, internal/tui/open.go, internal/tui/open_test.go, internal/tui/model.go, internal/tui/view.go, internal/tui/markdown.go, internal/tui/doc_test.go, internal/tui/testdata/, README.md)
+  - Open tab (key 6): open items first, wrapped, evidence indented; closed dimmed after; Diagram tab shows a one-line pointer instead of the list
+  - summary "open N · closed M"
+  - queue chaining: graph with declared edges and >=2 isolated nodes chains them in file order after the last sink; labelled in the summary
+  - header shows relative impl: and state: paths from PWD (filepath.Rel; absolute fallback; left-truncated)
+GATE
+  - mise run check; foras smoke; tmux on .refactor-plan at 110x40 and 40x15
+
+## Commit
+One commit per unit, explicit paths; no attribution trailer.

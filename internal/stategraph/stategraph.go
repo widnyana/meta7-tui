@@ -55,6 +55,28 @@ type Edge struct {
 	To   string
 }
 
+type Item struct {
+	Kind     string
+	Key      string
+	Text     string
+	Closed   bool
+	Evidence string
+}
+
+func (g Graph) OpenCount() (open, closed int) {
+	for _, it := range g.Items {
+		if it.Kind != "OPEN" {
+			continue
+		}
+		if it.Closed {
+			closed++
+		} else {
+			open++
+		}
+	}
+	return open, closed
+}
+
 type Graph struct {
 	Dialect    Dialect
 	Name       string
@@ -62,6 +84,7 @@ type Graph struct {
 	Nodes      []Node
 	Edges      []Edge
 	Open       []string
+	Items      []Item
 	Violations []string
 	Inferred   bool
 	Raw        string
@@ -80,6 +103,7 @@ var (
 	idPattern     = `[A-Za-z0-9_][A-Za-z0-9_-]*`
 	defLine       = regexp.MustCompile(`^(` + idPattern + `)\s*=\s*([A-Za-z_][\w.]*)\((.*)\)\s*(?:#.*)?$`)
 	updateLine    = regexp.MustCompile(`^(` + idPattern + `)\.([A-Za-z_]\w*)\s*=\s*"([^"]*)"(.*)$`)
+	itemStatus    = regexp.MustCompile(`^(OPEN|violation)\.([\w.]+?)\.status\s*=\s*"([^"]*)"(.*)$`)
 	trackedLine   = regexp.MustCompile(`^(OPEN|violation)\.([\w.]+)\s*=\s*"?(.*?)"?\s*$`)
 	tableLine     = regexp.MustCompile(`^(` + idPattern + `)\|([A-Za-z_]+)\|(.*)$`)
 	graphLine     = regexp.MustCompile(`^GRAPH\s+(\S+)`)
@@ -106,6 +130,22 @@ func Parse(text string) Graph {
 	return b.finish()
 }
 
+func (b *builder) itemStatus(kind, key, status, rest string) {
+	for i := range b.graph.Items {
+		it := &b.graph.Items[i]
+		if it.Kind != kind || it.Key != key {
+			continue
+		}
+		it.Closed = strings.EqualFold(status, "closed")
+		for _, pair := range attrPair.FindAllStringSubmatch(rest, -1) {
+			if pair[1] == "evidence" {
+				it.Evidence = pair[2]
+			}
+		}
+		return
+	}
+}
+
 func (b *builder) node(id string) *Node {
 	if i, ok := b.index[id]; ok {
 		return &b.graph.Nodes[i]
@@ -128,13 +168,12 @@ func (b *builder) line(line string) {
 		b.graph.Meta = append(b.graph.Meta, strings.TrimSpace(strings.TrimPrefix(trimmed, "#")))
 		return
 	}
+	if m := itemStatus.FindStringSubmatch(trimmed); m != nil {
+		b.itemStatus(m[1], m[2], m[3], m[4])
+		return
+	}
 	if m := trackedLine.FindStringSubmatch(trimmed); m != nil {
-		entry := m[1] + "." + m[2] + ": " + m[3]
-		if m[1] == "OPEN" {
-			b.graph.Open = append(b.graph.Open, entry)
-		} else {
-			b.graph.Violations = append(b.graph.Violations, entry)
-		}
+		b.graph.Items = append(b.graph.Items, Item{Kind: m[1], Key: m[2], Text: m[3]})
 		return
 	}
 	if m := defLine.FindStringSubmatch(trimmed); m != nil {
@@ -229,6 +268,14 @@ func (b *builder) edge(from, to string) {
 
 func (b *builder) finish() Graph {
 	g := b.graph
+	for _, it := range g.Items {
+		entry := it.Kind + "." + it.Key + ": " + it.Text
+		if it.Kind == "OPEN" {
+			g.Open = append(g.Open, entry)
+		} else {
+			g.Violations = append(g.Violations, entry)
+		}
+	}
 	switch {
 	case b.defs > 0:
 		g.Dialect = DialectFBP

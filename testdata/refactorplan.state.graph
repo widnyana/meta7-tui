@@ -1,0 +1,183 @@
+GRAPH foras_refactor_plan
+# mode=bootstrap (plan only: output is *.impl files, no project code edits)
+# append-only. last entry per node wins.
+
+H0  = wave.housekeeping(wave="0", status="pending", slug="move-done-impls")
+X1  = wave.explore(wave="1", status="pending", slug="backend-hexagonal-repo-rbac-obs")
+X2  = wave.explore(wave="1", status="pending", slug="worker-sandbox-mitm-devsh-docker")
+X3  = wave.explore(wave="1", status="pending", slug="frontend-baseline")
+X4  = wave.explore(wave="1", status="pending", slug="db-ci-prepush-e2e")
+X5  = wave.explore(wave="2", status="pending", slug="feature-audit")
+X6  = wave.explore(wave="2", status="pending", slug="docs-prompts-ua-proxy-silos")
+DECIDE = wave.decide(wave="3", status="pending", slug="impl-order-and-scope")
+# W-nodes (one per impl file) are appended after DECIDE, one at a time.
+
+H0 -> X1
+H0 -> X2
+H0 -> X3
+H0 -> X4
+X1 -> X5
+X2 -> X5
+X3 -> X6
+X4 -> X6
+X5 -> DECIDE
+X6 -> DECIDE
+
+OPEN.1 = "user gave two paths for done files (.harness/done/ and .harness/impl/done/**). Chosen: .harness/impl/done/ (impl + state graph together). Empty .harness/done and .harness/impl_done dirs already exist; left untouched."
+OPEN.2 = "impl .44 to .47 (reports-standard-*) have no state graph and no commit. Treated as not done. Left in .harness/impl/. Decide in DECIDE wave whether they stay, move or get replaced."
+OPEN.3 = "settings.json is legacy JSON (ref root = references). meta7.yaml migration not done: plan-only run, no settings write."
+OPEN.4 = "antislop mode was not asked (no saved preference, run cannot ask). Applied only to writing style: plain words, no em dashes, no buzzwords."
+OPEN.5 = ".tools-profiles state shows PUSH pending (owner said no push). Moved to done because every node and gate is done and commits are on main."
+H0.status = "running"   # 2026-12-07T12:05:33Z
+H0.status = "done"   evidence="91 files moved to impl/done (47 impl + 44 state graphs); 4 impl (44-47) left; ls verified"   # 2026-12-07T12:05:44Z
+X1.status = "running"   # 2026-12-07T12:05:44Z
+X2.status = "running"   # 2026-12-07T12:05:44Z
+X3.status = "running"   # 2026-12-07T12:05:44Z
+X4.status = "running"   # 2026-12-07T12:05:44Z
+X3.status = "done"   evidence="report received; notes in scratchpad x3-frontend.md"   # 2026-12-07T12:06:51Z
+X1.status = "done"   evidence="report received; notes in scratchpad"   # 2026-12-07T12:07:58Z
+X2.status = "done"   evidence="report received; notes in scratchpad"   # 2026-12-07T12:07:58Z
+X5.status = "running"   # 2026-12-07T12:07:58Z
+X4.status = "done"   evidence="report received; notes in scratchpad x4-db-ci.md"   # 2026-12-07T12:08:41Z
+X6.status = "running"   # 2026-12-07T12:08:41Z
+X6.status = "done"   evidence="report received; notes in scratchpad x6-docs-prompts.md"   # 2026-12-07T12:10:14Z
+X5.status = "done"   evidence="report received; notes in scratchpad x5-features.md"   # 2026-12-07T12:14:17Z
+
+DECIDE.status = "done"   evidence="all 6 explorers reported; order below follows: fix broken things first, then base image + hook speed, then logging/metrics, then structure (hex, repo, rbac), then planes, then features, then db, frontend, docs"   # 2026-12-07T12:14:29Z
+# Impl order. Each = one small file named NN-refactor-<scope>.impl. Foundations first. Written one at a time.
+W01 = impl(slice="48-refactor-e2e-fix", status="pending")
+W02 = impl(slice="49-refactor-ci-base-image", status="pending")
+W03 = impl(slice="50-refactor-prepush", status="pending")
+W04 = impl(slice="51-refactor-sandbox-devsh", status="pending")
+W05 = impl(slice="52-refactor-dockerfiles-compose", status="pending")
+W06 = impl(slice="53-refactor-logging", status="pending")
+W07 = impl(slice="54-refactor-metrics-otel", status="pending")
+W08 = impl(slice="55-refactor-rbac", status="pending")
+W09 = impl(slice="56-refactor-hex-skeleton", status="pending")
+W10 = impl(slice="10..-refactor-repo-<aggregate>", status="pending")   # several files, one aggregate each
+W11 = impl(slice="refactor-plane-contract", status="pending")   # control plane <-> worker contract, no creds in worker
+W12 = impl(slice="refactor-plane-platform-detect-k8s", status="pending")
+W13 = impl(slice="refactor-plane-worker-quarantine", status="pending")
+W14 = impl(slice="refactor-mitm-proxy", status="pending")
+W15 = impl(slice="refactor-request-proxy-useragent", status="pending")
+W16 = impl(slice="refactor-mcp-groups", status="pending")
+W17 = impl(slice="refactor-skills-tracking", status="pending")
+W18 = impl(slice="refactor-tool-profiles", status="pending")
+W19 = impl(slice="refactor-llm-context-fix", status="pending")
+W20 = impl(slice="refactor-runs-blueprints-templates", status="pending")
+W21 = impl(slice="refactor-db-simplify-seeders", status="pending")
+W22 = impl(slice="refactor-web-baseline-rbac-errors", status="pending")   # several files
+W23 = impl(slice="refactor-prompts-docs", status="pending")
+W24 = impl(slice="refactor-docs-final", status="pending")
+OPEN.6 = "numbers in names are re-based for this plan (01..). Old dotfile impls .01.. live in impl/done/ with different names, so nothing is overwritten. Final NN values are set when each file is written."
+OPEN.7 = "SECURITY: GET /api/tool-profiles/{id} returns plugin exec (incl. HTTP headers/secrets) in plaintext. Fix goes in the tool-profiles impl; recorded now."
+OPEN.8 = "LLM context 'empty page' cause is NOT proven. The llm-context impl must start with a failing reproduction, not a guess."
+OPEN.9 = "No push timing baseline exists anywhere. The prepush impl must measure first."
+OPEN.10 = "MCP stdio servers run on the panel host via execDropCommand when sandbox is not required. Decide in mcp impl; control-plane safety goal says they must not."
+OPEN.11 = "Tool-profile command/script plugins run locally on the panel when no runner is available. Same safety concern as OPEN.10."
+OPEN.12 = "Ask for the 3 unused tables AccessRoles/AccessUserRoles/AccessRoleGrants: verify on a live DB before dropping (db impl)."
+W01.status = "done"   evidence="file written, validated: no TBD, no em dash, subgraphs present, completion present; NOT executed"   # 2026-12-07T12:14:58Z
+W02.status = "done"   evidence="file written and checked (no TBD, no em dash, 4 subgraphs); NOT executed"   # 2026-12-07T12:15:39Z
+W03.status = "done"   evidence="file written and checked; NOT executed. depends on impl 49 being done first"   # 2026-12-07T12:16:31Z
+H0b.status = "running"   reason="user asked: use .harness/done/ not .harness/impl/done/"   # 2026-12-07T12:16:49Z
+H0b.status = "done"   evidence="91 files moved from impl/done to .harness/done; impl/done removed; refs in impl 01-03 updated"   # 2026-12-07T12:16:56Z
+OPEN.1 = "SUPERSEDED: done files now live in .harness/done/ (user decision). Earlier lines naming impl/done are history; do not use that path."
+W04.status = "done"   evidence="51-refactor-sandbox-devsh.impl written, checked; NOT executed"   # 2026-12-07T12:18:08Z
+OPEN.13 = "sandbox cause needed two impls; numbers shift +1 from here: 05 devsh-capture-llm, 06 dockerfiles-compose, 07 logging, 08 metrics-otel, 09 rbac, 10 hex-skeleton ..."
+W05.status = "done"   evidence="52-refactor-devsh-capture-llm.impl written, checked; NOT executed"   # 2026-12-07T12:18:42Z
+W06.status = "done"   evidence="53-refactor-dockerfiles-compose.impl written, checked; NOT executed"   # 2026-12-07T12:19:41Z
+W07.status = "done"   evidence="54-refactor-logging-core.impl written, checked; NOT executed"   # 2026-12-07T12:20:42Z
+OPEN.14 = "logging sweep impls still to write after 07: 07a server, 07b agent, 07c traffic+intercept+sandbox, 07d the rest. Each lowers logx/ratchet.txt to 0 for its packages. Bridge is deleted in the last one."
+OPEN.15 = "HTTP error envelope (code, request_id, time) for the frontend is not in 07. It gets its own impl before the frontend impls."
+W08.status = "done"   evidence="55-refactor-metrics-otel.impl written, checked; NOT executed"   # 2026-12-07T12:21:43Z
+OPEN.16 = "08a still to write: business metrics + spans (runs, llm, sandbox exec, findings, scheduler, traffic, notify). Uses obs/ from 08."
+OPEN.12 = "CORRECTION: AccessRoles/AccessUserRoles/AccessRoleGrants are NOT unused. They are the tables of the cccteam/access library (db/rolestore.go, wired in server/manager.go:569). The explorer matched only by Go word. Do not drop them. X4 note was wrong."
+OPEN.17 = "RBAC: a library is already integrated (cccteam/access v0.12.2, DB-backed RoleStore, tenant partitions). Impl 56 hardens use of it and the route policy table; it does not swap libraries unless research shows a concrete reason."
+W09.status = "done"   evidence="56-refactor-rbac.impl written, checked; NOT executed. decision: no new RBAC library"   # 2026-12-07T12:23:54Z
+W09.status = "done"   evidence="(already recorded) rbac"   # 2026-12-07T12:24:57Z
+W10.status = "done"   evidence="57-refactor-hex-rules.impl written, checked; NOT executed"   # 2026-12-07T12:24:57Z
+OPEN.18 = "Package move impls 57a.. are NOT written yet; they come from docs/architecture-map.md written by impl 57. Plan can only list them after u_map runs. Placeholder in plan: move order decided at run time."
+OPEN.19 = "Next impls to write: 11 repository pattern (pilot aggregate), 12 control/data plane contract, 13 platform detect docker/k8s, 14 worker quarantine, 15 mitm, 16 request proxy+UA, 17 mcp, 18 skills, 19 tool profiles, 20 llm-context, 21 runs/blueprints/templates, 22 db simplify, 23.. web, prompts doc, docs final."
+W11.status = "done"   evidence="58-refactor-repo-tenants.impl written, checked; NOT executed"   # 2026-12-07T12:25:51Z
+W12.status = "done"   evidence="59-refactor-plane-contract.impl written, checked; NOT executed"   # 2026-12-07T12:27:30Z
+OPEN.20 = "Impl 53 keeps scan tools in the panel image (no behavior change). Impl 60 moves them to the worker image and slims the panel. Impl 53 runtime-base should be re-read when 13 is written."
+OPEN.21 = "Impl 56 waiting for cccteam (session, access, httpio, ccc) review requested by user; Haiku research running. 09 may be edited after it reports."
+W09.status = "revised"   evidence="09 updated after cccteam review: keep access, add u_policycheck (Can error logging, reload hook, CheckPolicy); session/httpio/ccc not adopted"   # 2026-12-07T12:27:54Z
+W13.status = "done"   evidence="60-refactor-plane-worker-image.impl written, checked; NOT executed"   # 2026-12-07T12:28:47Z
+W14.status = "done"   evidence="61-refactor-plane-platform-k8s.impl written, checked; NOT executed"   # 2026-12-07T12:29:49Z
+W15.status = "done"   evidence="62-refactor-plane-quarantine.impl written, checked; NOT executed"   # 2026-12-07T12:30:42Z
+OPEN.22 = "User: deployment is not always Kubernetes (current is Docker). Impls 61 and 62 now state: Docker default and both platforms must work; rule applies to all later worker impls."   # 2026-12-07T12:30:50Z
+W16.status = "done"   evidence="63-refactor-mitm-capture.impl written, checked; NOT executed"   # 2026-12-07T12:33:39Z
+W17.status = "done"   evidence="64-refactor-request-proxy-ua.impl written, checked; NOT executed"   # 2026-12-07T12:34:33Z
+W18.status = "done"   evidence="65-refactor-mcp-groups.impl written, checked; NOT executed"   # 2026-12-07T12:35:30Z
+W19.status = "done"   evidence="66-refactor-skills-tracking.impl written, checked; NOT executed"   # 2026-12-07T12:36:15Z
+W20.status = "done"   evidence="67-refactor-tool-profiles.impl written, checked; NOT executed"   # 2026-12-07T12:36:58Z
+W21.status = "done"   evidence="68-refactor-llm-context.impl written, checked; NOT executed"   # 2026-12-07T12:37:54Z
+W22.status = "done"   evidence="69-refactor-runs-form-blueprints.impl written, checked; NOT executed"   # 2026-12-07T12:39:11Z
+OPEN.23 = "schema.sql comments say it runs on every start; code (db/migrate.go) runs it once as goose v1. Fix in impl 70. Impl 65 u_schema corrected."   # 2026-12-07T12:39:27Z
+W23.status = "done"   evidence="70-refactor-db-migrations-seeders.impl written, checked; NOT executed"   # 2026-12-07T12:40:16Z
+W24.status = "done"   evidence="71-refactor-error-envelope.impl written, checked; NOT executed"   # 2026-12-07T12:41:22Z
+OPEN.24 = "Numbering now: 25 logging sweep server; 26 logging sweep agent+others; 27 business metrics and spans; 28 repo aggregate users; 29 hex package moves; 30 web baseline and 40 percent cut; 31 web RBAC split; 32 web design system and components; 33 prompts-collections doc; 34 docs reorganization (last). Replaces the 07a-d / 08a / 10a naming of OPEN.14,16,18,19."
+W25.status = "done"   evidence="72-refactor-logging-sweep-server.impl written, checked; NOT executed"   # 2026-12-07T12:42:13Z
+W26.status = "done"   evidence="73-refactor-logging-sweep-rest.impl written, checked; NOT executed"   # 2026-12-07T12:42:44Z
+W27.status = "done"   evidence="74-refactor-metrics-business.impl written, checked; NOT executed"   # 2026-12-07T12:43:36Z
+W28.status = "done"   evidence="75-refactor-web-baseline-cut.impl written, checked; NOT executed"   # 2026-12-07T12:44:57Z
+OPEN.25 = "Renumbered again: 29 web RBAC split (platform vs tenant UI); 30 web design system and reusable components; 31 web restructure to reach 40 percent (uses candidate list from 28); 32 prompts-collections doc; 33 docs reorganization (LAST). Repo aggregates after tenants and package moves from architecture-map are follow-up impls cloned from 11 and 10; listed in docs/repository-pattern.md and docs/architecture-map.md, not written as separate files in this run."
+W29.status = "done"   evidence="76-refactor-web-rbac-split.impl written, checked; NOT executed"   # 2026-12-07T12:45:50Z
+W30.status = "done"   evidence="77-refactor-web-design-system.impl written, checked; NOT executed"   # 2026-12-07T12:46:41Z
+W31.status = "done"   evidence="78-refactor-web-restructure.impl written, checked; NOT executed"   # 2026-12-07T12:48:21Z
+W32.status = "done"   evidence="79-refactor-prompts-collection.impl written, checked; NOT executed"   # 2026-12-07T12:49:05Z
+W33.status = "done"   evidence="80-refactor-deploy-guide-env.impl written, checked; NOT executed"   # 2026-12-07T12:50:11Z
+OPEN.26 = "Final numbering: 32 prompts-collections; 33 deployment guide and env reference; 34 docs reorganization (LAST of this plan); follow-up repo and move impls start at 35 and each updates its own docs."
+W34.status = "done"   evidence="81-refactor-docs-reorg.impl written, checked; NOT executed"   # 2026-12-07T12:51:28Z
+COHERENCE = "checked 2026-12-07T12:51:43Z: 34 impl files; every Depends-on points to a lower number (no forward dependency); stale pointers fixed (07->25/26, 08->27, 10/11 follow-ups->35+, 12/13 MCP->18, 09 httpio->24, 17 runs form->22, 17 and 21 reuse existing docs scanner-user-agent.md and context-telemetry.md); docs paths in impls 48-33 are top-level names, impl 81 moves them last and rewrites links."
+OPEN.27 = "Impls 70 and 48 have no Depends-on line with numbers; reading them showed no forward need. Re-check if either is reordered."
+T2.settings.status = "done"   evidence=".harness/settings.json migrated to .harness/meta7.yaml (same roots, ref=references), old file renamed settings.json.migrated; OPEN.3 closed"   # 2026-12-07T13:01:04Z
+OPEN.3.status = "closed"   # 2026-12-07T13:01:04Z
+T2.prompt.status = "done"   evidence="./.prompt-work-impl written (repo root); globally git-ignored by user's .prompt** rule, so untracked"   # 2026-12-07T13:01:04Z
+OPEN.25.status = "closed"   evidence="was only a note on renumbering; superseded by OPEN.26 and OPEN.28"   # 2026-12-07T13:01:04Z
+OPEN.26.status = "closed"   evidence="superseded by OPEN.28"   # 2026-12-07T13:01:04Z
+OPEN.28 = "Numbering rule: queue = impls 48-81 (renumbered from 01-34 on owner request: numbering must continue after .47) (names NN-refactor-*.impl). Reports agent owns .41-.47 (dot names). Follow-up impls (repo aggregates, package moves) take the next free number after the highest in .harness/impl and .harness/done (now 82+). Impls 57 and 58 text fixed."   # 2026-12-07T13:01:04Z
+OPEN.29 = ".harness/ is git-ignored (.gitignore line 91): impl files and state graphs have no git history. Back up or force-add if loss would hurt. Not changed."   # 2026-12-07T13:01:04Z
+OPEN.30 = "Overlap risk: reports impls .44-.47 edit web/src/lib/api.ts and types.ts; impls 71, 75-31 also edit them (31 splits both). Run 24 and 28-31 only when .44-.47 are done or committed. Shared-browser agent edits cmd/foras/main.go and server/tenantbrowser*.go. The work prompt tells the worker to stop on any such conflict."   # 2026-12-07T13:01:04Z
+OPEN.29.status = "closed"   evidence="owner: .harness/ is gitignored by design; not an issue"   # 2026-12-07T13:04:44Z
+OPEN.31 = "Renumbered my 34 impl files 01-34 -> 48-81 (+47) so numbering continues after .47. Only .harness/impl/NN-refactor-*.impl, .refactor-plan.state.graph and ./.prompt-work-impl changed. Old text in state lines saying impl 01-34 means 48-81 now."   # 2026-12-07T13:08:21Z
+T3.objectives.status = "done"   evidence="added Objective and done means block to all 34 impls (48-81); fixed 4 stale refs (52, 54 x2, 55, 59 lists); all files have Identity, Ownership, YOU NEVER/ONLY, State Model, Step 0, Verification, Commit, Completion"   # 2026-12-07T13:10:42Z
+T4.fixes.status = "done"   evidence="61 gained u_cluster (disposable kind+Calico cluster, make e2e-k8s, K8S_E2E pass required); 62/63/64/73/80 use it; 75 and 78 lost partial exit, 78 has mandatory 40 percent with ladder R1-R6; .prompt-work-impl updated; fixed double-bumped IMPL headings"   # 2026-12-07T13:22:08Z
+T5.cve.status = "done"   evidence="82-refactor-cve-artex.impl written (9 ARTEX CVEs; scouts: Haiku x3; applies: 145658 yes, 140422 yes, 140365 partly, 145660 yes, 145662 yes, 138590 partly, 145659 partly, 145661 no, 138591 no). Runs FIRST; prompt and impl 81, 63 updated. NOT executed"   # 2026-12-07T14:04:53Z
+OPEN.32 = "2026-12-08 renumber (owner-authorised, one time): 79,80,81 -> 85,86,87; new impls 79,80,81,83,84 (Ghidra via MCP, MCP gaps, MCP status). Details: .renumber-history.md. Queue is 48-87, 82 first, 87 last. Old text in earlier lines naming impl 79/80/81 means 85/86/87."
+N1.renumber.status = "done"   evidence="35 impls had no state graph and no commit; 3 files renamed; 5 cross-refs rewritten; dry run on copy diffed clean"   # 2026-12-08
+W35.status = "done"   evidence="79-refactor-ghidra-mcp-image.impl written, structure checked; NOT executed"   # 2026-12-08
+W36.status = "done"   evidence="80-refactor-mcp-tenant-gaps.impl written, structure checked; NOT executed"   # 2026-12-08
+W37.status = "done"   evidence="81-refactor-mcp-status-backend.impl written, structure checked; NOT executed"   # 2026-12-08
+W38.status = "done"   evidence="83-refactor-mcp-status-web.impl written, structure checked; NOT executed"   # 2026-12-08
+W39.status = "done"   evidence="84-refactor-ghidra-builtin-removal.impl written, structure checked; NOT executed"   # 2026-12-08
+OPEN.33 = "2026-12-08 second renumber (owner order): all queued impls are now .NN-refactor-*.impl, numbers unique across impl/ and done/, run order = ascending number (.49 cve first, .50 e2e-fix, ... .91 docs-reorg; .82 to .84 skipped). Table in .renumber-history.md. Older lines naming NN-refactor-* use the pre-renumber names."
+N2.renumber.status = "done"   evidence="40 impls + 5 state graphs renamed; no duplicate numbers; header/state/IMPL lines match file names; .84-ghidra-optional-status archived"   # 2026-12-08
+prompt.status = "done"   evidence=".prompt-work-impl, .prompt-ghidra, .prompt-rea updated for dot names and ascending order"   # 2026-12-08
+queue.update = "2026-12-08 owner: .48-rea-android-apk has no state graph so it is NOT DONE; it is now queue item 1 (verification run), before .49"   # 2026-12-08
+OPEN.34 = "2026-12-08 added .00-fix-ghidra-compose-test (runs first) and .92-refactor-architecture-merge (runs last, after .59 .88 .91); queue prompt updated; no renames"
+N3.additions.status = "done"   evidence="2 impls + 2 state graphs written, all nodes pending; .prompt-work-impl queue list has 43 entries"   # 2026-12-08
+OPEN.35 = "2026-12-08 validate of sibling report: working tree NOT clean (docs/configuration.md, docs/ghidra.md, ghidra/compose_test.go, server/ghidra_manager.go modified). The compose test fix exists only as an uncommitted edit; committed HEAD still fails TestComposeOverlayConfigHasInternalNetworkAndHardening (checked in a temp worktree). .00 will block at Step 0 on those edits, or be skipped once the sibling commits them."
+OPEN.36 = "commit 188e5ed is not on main (reachable only through reflog after resets); the work was re-landed as c97983b/b0de1da/39a7c59. Report claim 'in history' is false."
+OPEN.37 = "intercept/target_extract.go:44 still lists ghidra_attack_surface in the local-tool allowlist; no tool of that name exists elsewhere. Stale entry. Owner of the Ghidra code path (sibling or impl .88) should drop it."
+OPEN.38 = "report claim 'only failure is a notifier fixture' not reproduced: go test ./server/ passes (5.0s). e2e/ghidra.mjs ALL PASS not re-run here (needs a fresh DB and built embedded UI)."
+OPEN.39 = "sibling commits (4ee950d, c97983b, 39a7c59) re-built the built-in Ghidra module on the GhidraMCP pair and build scripts/build-ghidramcp.sh with tags foras-ghidra-mcp:7.1.0. Impls .81 and .88 (MCP engine, removal of the built-in module) were written before that; re-read them against the new tree before running, and avoid image tag collisions."
+validate.status = "done"   # 2026-12-08
+OPEN.40 = "antislop mode during chosen for this session (session override, not saved). Applied to .87 only. Other web impls (.77 to .80) were not written by this session and were not changed; they decide their own design rules."
+docs-tracking.status = "running"   # 2026-12-08
+docs-tracking.status = "done"   # 2026-12-08  DOCS TRACKING block added to the docs unit of 40 impls (.00, .49-.79, .81, .85-.90, .92), items added to .48, .80, .82, merge rule added to .91; rule 4 of .prompt-work-impl done-list extended
+OPEN.41 = "not covered by the docs rule (no docs wave, by design): .43-.47 reports impls, .83 gofumpt, .shared-browser-tenancy. Add the block if any of them lands env vars or features."
+N4.docsite.status = "done"   # 2026-12-08  .93-docsite-userdocs.impl + .state.graph written (12 nodes pending); queue list and special case added to .prompt-work-impl; plan done-list item 4 extended
+OPEN.42 = ".93 reports from Haiku scouts, not re-proven: bun can run astro, sharp, astro-compress and the vendor integration (u_probe proves it); oven/bun pinned tag exists; port 8791 free. FORAS_SETUP_TOKEN only exists after .49."
+node25.adjust.status = "done"   # 2026-12-08  mise.toml node 22 -> 25 (and a mise.lock refresh) read: impls .50 .51 .52 .55 now read the node version from mise.toml instead of hardcoding 22; .51 gained a node-25 check; .93 pins bun in mise.toml and adds check-toolchain; .gitlab-ci.yml and the hook are NOT edited here (impls .51/.52 own them)
+OPEN.43 = ".gitlab-ci.yml (test:frontend node:22, mise install node@22 in test:e2e/test:adapter) and .githooks/pre-push still pin node 22 while mise.toml pins 25; their comments say 'matching mise.toml'. Owned by impls .51 and .52."
+OPEN.44 = ".93 halted at Step 0.4 by design: .92 state graph has all nodes pending. Runs after .59, .88, .91, .92."
+standalone.93.status = "done"   # 2026-12-08  Step 0.4 predecessor check removed from .93; Depends on: nothing; .prompt-work-impl special case: named 93 runs at once
+docs-vs-docsite.status = "running"   # 2026-12-08
+docs-vs-docsite.status = "done"   # 2026-12-08  docs/ (internal) vs docsite/ (user-facing) rule added to the docs wave of 43 impls (all with a docs wave except .91 which got its own item, and .93 which owns docsite); .prompt-work-impl done-list extended
+RUN.00.status = "done"   evidence="6d60347,d9ba797,e7c3f2e"   # 2026-12-08
+RUN.48.status = "done"   evidence="34761ce,a63dc42,e7c3f2e"   # 2026-12-08
+prepush96.written = "2026-12-08 .96-prepush-speed.impl written, priority 0, standalone; supersedes .51 and .52 (they get skipped when .96 is done). Queue item 0 in .prompt-work-impl."
+OPEN.45 = ".96 priority 0 is carried by the queue list and a special case, not by its number (.00 to .47 all taken). .51 and .52 stay open and unmodified except a superseded check in Step 0 until .96 is done."
+OPEN.46 = ".97 written for the red test:rea CI job (bind mount of the checkout resolves on the host). .48 is done and only got a correction pointer. Queue item 46."

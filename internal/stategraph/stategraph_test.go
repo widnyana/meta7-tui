@@ -173,3 +173,33 @@ func TestShapeVariantsParseWithoutPanic(t *testing.T) {
 		}
 	}
 }
+
+func TestStatusLinesUpdateItemsAndNeverCreateThem(t *testing.T) {
+	g := Parse("OPEN.1 = \"first\"\nOPEN.2 = \"second\"\nOPEN.1.status = \"closed\"   evidence=\"fixed in abc\"   # ts\nOPEN.9.status = \"closed\"\nviolation.1 = \"v\"\n")
+	if len(g.Items) != 3 {
+		t.Fatalf("items = %+v", g.Items)
+	}
+	first := g.Items[0]
+	if !first.Closed || first.Evidence != "fixed in abc" || first.Text != "first" {
+		t.Fatalf("first = %+v", first)
+	}
+	if open, closed := g.OpenCount(); open != 1 || closed != 1 {
+		t.Fatalf("open=%d closed=%d", open, closed)
+	}
+	if len(g.Violations) != 1 {
+		t.Fatalf("violations = %v", g.Violations)
+	}
+}
+
+func TestRealRefactorPlanItems(t *testing.T) {
+	g := load(t, "refactorplan.state.graph")
+	open, closed := g.OpenCount()
+	if closed == 0 || open+closed != len(g.Items) || open <= closed {
+		t.Fatalf("open=%d closed=%d items=%d", open, closed, len(g.Items))
+	}
+	for _, it := range g.Items {
+		if strings.Contains(it.Text, "closed\"") || strings.Contains(it.Key, "status") {
+			t.Fatalf("status line leaked into an item: %+v", it)
+		}
+	}
+}
