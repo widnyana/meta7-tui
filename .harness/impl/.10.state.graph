@@ -14,3 +14,4 @@ FIX05.status = "done"   # appended 3 corrections plus violation.1 to .05.state.g
 G1.status = "done"   commit_sha="ef4ab9f"   # check green; markers/counts/filter/header wrap; real foras smoke: 108 entries, 63 drawn (was 22), 750 nodes inspected; tmux 110x30 and 44x16
 GATE.status = "done"   # mise run check green; foras smoke; tmux verified. NOT run: tmux at 40x15 exactly (44x16 used)
 COMMIT.status = "done"   commit_sha="ef4ab9f"
+POLISH.status = "done"   commit_sha="3c454fa"   # tmux 40x15 on .96 and w3-ui verified after fixes: header cap, short tabs 1:Dia..6:Opn, no duplicate impl line; closes the 40x15 gap

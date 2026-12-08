@@ -11,3 +11,4 @@ T1.status = "running"   # 2026-12-08
 T1.status = "done"   commit_sha="9e7a22b"   # check green; Open tab, queue chain, rel paths; tmux on refactor-plan OK (open 44 closed 4)
 GATE.status = "done"   # mise run check green; tmux verified at 110x36. NOT run: 40x15 tmux, foras smoke after T1
 COMMIT.status = "done"   commit_sha="9e7a22b"
+OPEN.1.status = "closed"   evidence="tmux 40x15 verified on .96 and w3-ui in impl 10 polish"
