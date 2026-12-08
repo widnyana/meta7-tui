@@ -52,15 +52,4 @@ run = "go build -trimpath -ldflags='-s -w' -o bin/meta7-tui ./cmd/meta7-tui"
 [tasks.install]
 description = "Build the production binary and install it to $HOME/.local/bin, replacing any existing copy"
 depends = ["build"]
-run = '''
-set -eu
-: "${HOME:?HOME is not set}"
-dest="$HOME/.local/bin"
-mkdir -p "$dest"
-tmp=$(mktemp "$dest/.meta7-tui.XXXXXX")
-trap 'rm -f "$tmp"' EXIT
-install -m 0755 bin/meta7-tui "$tmp"
-mv -f "$tmp" "$dest/meta7-tui"
-trap - EXIT
-echo "installed $dest/meta7-tui"
-'''
+run = "sh scripts/install.sh"
