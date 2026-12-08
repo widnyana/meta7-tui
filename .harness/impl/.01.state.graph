@@ -25,3 +25,8 @@ W3.commit_sha = "e440eb7"   # post-rewrite sha
 W4.status = "done"   commit_sha="63b924d"   # 8 render tests, golden pair diagram, every fixture draws
 W7.status = "done"   commit_sha="75f7760"   # mise run check: fmt-check, vet, lint 0 issues, cyclo<=15, tests all green
 W5.status = "running"   # 2026-12-08
+W5.status = "done"   # tui + main; tmux-run against foras shows list and drawn diagrams
+W6.status = "running"   # 2026-12-08
+W5.commit_sha = "fff0f3e"
+W6.status = "done"   commit_sha="8a761b8"   # mise run check green (fmt-check, vet, lint 0 issues, cyclo<=15, tests); smoke over foras: 108 entries, 22 graphs drawn, 0 problems
+COMMIT.status = "done"   commit_sha="8a761b8"
