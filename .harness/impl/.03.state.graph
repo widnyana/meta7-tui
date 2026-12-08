@@ -5,3 +5,9 @@ R2 = impl.subgraph(wave="2", status="pending", slug="flag-footer-docs", work_dir
 GATE = impl.gate(wave="3", status="pending", slug="check-fake-clock-tmux")
 COMMIT = impl.commit(wave="FINAL", status="pending")
 R1 -> R2 -> GATE -> COMMIT
+R1.status = "running"   # 2026-12-08
+R1.status = "done"   # check green, 8 refresh tests (tick re-arm, selection/tab/focus/scroll kept, only changed docs re-read, failure keeps data, pause)
+R2.status = "running"   # 2026-12-08
+R2.status = "done"   commit_sha="2a95720"   # --refresh flag, title shows interval and last refresh, README; live tmux test: appended state lines redrew without a keypress
+GATE.status = "done"   # mise run check green; fake-clock tests keep cursor/tab/focus/scroll; tmux live refresh verified
+COMMIT.status = "done"   commit_sha="2a95720"
