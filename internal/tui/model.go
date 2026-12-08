@@ -40,6 +40,7 @@ type model struct {
 	w, h        int
 	ascii       bool
 	cache       map[string]doc
+	progress    map[string]progressEntry
 	markdown    map[string][]string
 	message     string
 	cfg         Config
@@ -72,7 +73,7 @@ func readFile(path string) (string, error) {
 }
 
 func newModel(root discover.Root, entries []discover.Entry, read reader, reload func() ([]discover.Entry, error)) model {
-	m := model{root: root, entries: entries, read: read, reload: reload, cache: map[string]doc{}, markdown: map[string][]string{}, stat: fileStamp, now: time.Now}
+	m := model{root: root, entries: entries, read: read, reload: reload, cache: map[string]doc{}, progress: map[string]progressEntry{}, markdown: map[string][]string{}, stat: fileStamp, now: time.Now}
 	m.applyFilter()
 	return m
 }
@@ -264,8 +265,13 @@ func (m *model) filterKey(msg tea.KeyMsg) {
 
 func (m *model) applyFilter() {
 	needle := strings.ToLower(m.filter)
+	onlyIncomplete := strings.HasPrefix(needle, "!")
+	needle = strings.TrimPrefix(needle, "!")
 	m.visible = m.visible[:0]
 	for i, e := range m.entries {
+		if onlyIncomplete && !m.progressOf(e).Incomplete() {
+			continue
+		}
 		if needle == "" || strings.Contains(strings.ToLower(e.Stem), needle) {
 			m.visible = append(m.visible, i)
 		}

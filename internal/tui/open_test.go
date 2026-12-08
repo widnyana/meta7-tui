@@ -37,9 +37,20 @@ func TestHeaderShowsRelativePathsAndTruncatesLeft(t *testing.T) {
 			t.Fatalf("missing %q:\n%s", want, out)
 		}
 	}
-	line := ansi.Strip(m.pathLine("state: ", e.State, 24))
-	if ansi.StringWidth(line) > 24 || !strings.HasSuffix(line, "x.state.graph") || !strings.Contains(line, "…") {
-		t.Fatalf("line = %q", line)
+	lines := m.pathLines("state: ", e.State, 24)
+	if len(lines) < 2 {
+		t.Fatalf("long path must wrap: %q", lines)
+	}
+	joined := ""
+	for _, l := range lines {
+		plain := ansi.Strip(l)
+		if ansi.StringWidth(plain) > 24 {
+			t.Fatalf("wide line %q", plain)
+		}
+		joined += strings.TrimSpace(strings.TrimPrefix(plain, "state:"))
+	}
+	if joined != ".harness/impl/.x.state.graph" {
+		t.Fatalf("wrapped path lost text: %q", joined)
 	}
 }
 

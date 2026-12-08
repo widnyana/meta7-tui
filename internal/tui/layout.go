@@ -42,11 +42,15 @@ func (s shape) chromeRows() int {
 	return 2
 }
 
-func (s shape) headerRows() int {
-	if s.compact {
+func (m model) headerHeight(width int) int {
+	if m.shape().compact {
 		return 1
 	}
-	return 6
+	d, ok := (&m).current()
+	if !ok {
+		return 1
+	}
+	return len(m.detailHeader(d, width))
 }
 
 func (m model) shape() shape { return pickShape(m.w, m.h) }
@@ -64,7 +68,8 @@ func (m model) viewport() (width, height int) {
 	if sh.mode == modeSplit {
 		width = m.w - m.listWidth() - separatorWidth
 	}
-	return max(width, 1), max(m.h-sh.chromeRows()-sh.headerRows(), 1)
+	width = max(width, 1)
+	return width, max(m.h-sh.chromeRows()-m.headerHeight(width), 1)
 }
 
 func tooSmallRows(w, h int) []string {

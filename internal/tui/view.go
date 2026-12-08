@@ -7,6 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/widnyana/meta7-tui/internal/discover"
+	"github.com/widnyana/meta7-tui/internal/stategraph"
 )
 
 var (
@@ -68,7 +69,11 @@ func joinFitted(lines []string, width int) string {
 
 func (m model) titleBar() string {
 	title := titleStyle.Render("meta7-tui")
-	counts := fmt.Sprintf("%d/%d entries · %s", len(m.visible), len(m.entries), m.refreshLabel())
+	noun := "entries"
+	if strings.HasPrefix(m.filter, "!") {
+		noun = "incomplete"
+	}
+	counts := fmt.Sprintf("%d/%d %s · %s", len(m.visible), len(m.entries), noun, m.refreshLabel())
 	if m.w < shortHintWidth {
 		return title + dimStyle.Render("  "+counts)
 	}
@@ -127,12 +132,16 @@ func (m model) listPane(width, height int) []string {
 		if idx >= len(m.visible) {
 			break
 		}
-		line := fit(entryLabel(m.entries[m.visible[idx]]), width)
+		e := m.entries[m.visible[idx]]
+		p := m.progressOf(e)
+		line := entryRow(e, p, width)
 		switch {
 		case idx == m.cursor && m.focus == focusList:
 			line = selectedStyle.Render(line)
 		case idx == m.cursor:
 			line = restingStyle.Render(line)
+		default:
+			line = markerStyle(p).Render(p.Marker()) + strings.TrimPrefix(line, p.Marker())
 		}
 		rows[i] = line
 	}
@@ -152,6 +161,30 @@ func entryLabel(e discover.Entry) string {
 		label += " (" + string(e.Bucket) + ")"
 	}
 	return label
+}
+
+const countsMinWidth = 30
+
+func entryRow(e discover.Entry, p stategraph.Progress, width int) string {
+	label := p.Marker() + " " + entryLabel(e)
+	counts := p.Counts()
+	if counts == "" || width < countsMinWidth {
+		return fit(label, width)
+	}
+	room := width - ansi.StringWidth(counts) - 1
+	return fit(ansi.Truncate(label, room, "…"), room) + " " + counts
+}
+
+func markerStyle(p stategraph.Progress) lipgloss.Style {
+	switch {
+	case p.Failed > 0:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
+	case p.Incomplete():
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
+	case p.Measurable():
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
+	}
+	return lipgloss.NewStyle()
 }
 
 func (m model) detailPane(height int) []string {
@@ -179,14 +212,24 @@ func (m model) detailHeader(d doc, width int) []string {
 	if m.focus == focusDetail {
 		stem = focusedTitle.Render(" " + d.entry.Stem + " ")
 	}
-	return []string{
-		stem + dimStyle.Render("  "+pairLabel(d.entry)),
-		dimStyle.Render(d.summaryLine()),
-		implLine(d),
-		m.pathLine("impl:  ", d.entry.Impl, width),
-		m.pathLine("state: ", d.entry.State, width),
-		m.tabBar(width),
+	body := []string{fit(stem+dimStyle.Render("  "+pairLabel(d.entry)), width)}
+	body = append(body, wrapDim(d.summaryLine(), width)...)
+	body = append(body, wrapDim(implText(d), width)...)
+	body = append(body, m.pathLines("impl:  ", d.entry.Impl, width)...)
+	body = append(body, m.pathLines("state: ", d.entry.State, width)...)
+	limit := max((m.h-pickShape(m.w, m.h).chromeRows())/2, 2)
+	if len(body) > limit {
+		body = body[:limit]
 	}
+	return append(body, m.tabBar(width))
+}
+
+func wrapDim(text string, width int) []string {
+	lines := strings.Split(ansi.Wrap(text, max(width, 1), "/-._,"), "\n")
+	for i, l := range lines {
+		lines[i] = dimStyle.Render(l)
+	}
+	return lines
 }
 
 func pairLabel(e discover.Entry) string {
@@ -200,17 +243,17 @@ func pairLabel(e discover.Entry) string {
 	}
 }
 
-func implLine(d doc) string {
+func implText(d doc) string {
 	if d.entry.Impl == "" {
-		return dimStyle.Render("impl: none")
+		return "impl: none"
 	}
 	if source := d.implSummary.Get("SOURCE"); source != "" {
-		return dimStyle.Render("task: " + source)
+		return ("task: " + source)
 	}
 	if kind := d.implSummary.Get("IMPL_TYPE"); kind != "" {
-		return dimStyle.Render("impl: " + kind)
+		return ("impl: " + kind)
 	}
-	return dimStyle.Render("task: -")
+	return "task: -"
 }
 
 func (m model) tabBar(width int) string {

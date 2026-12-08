@@ -23,10 +23,19 @@ func relPath(cwd, path string) string {
 	return rel
 }
 
-func (m model) pathLine(label, path string, width int) string {
+func (m model) pathLines(label, path string, width int) []string {
 	text := relPath(m.cfg.Cwd, path)
 	room := max(width-len(label), 1)
-	return dimStyle.Render(label + ansi.TruncateLeft(text, ansi.StringWidth(text)-room+1, "…"))
+	parts := strings.Split(ansi.Wrap(text, room, "/"), "\n")
+	out := make([]string, len(parts))
+	for i, p := range parts {
+		prefix := strings.Repeat(" ", len(label))
+		if i == 0 {
+			prefix = label
+		}
+		out[i] = dimStyle.Render(prefix + p)
+	}
+	return out
 }
 
 func (d doc) itemPointer() []string {

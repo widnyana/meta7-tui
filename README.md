@@ -52,6 +52,14 @@ Press `Enter` on a box to open its detail: kind, wave, status and commit, what i
 
 `Esc` steps back one level: inspect, then select, then browse, then the list.
 
+## Section-style state graphs
+
+Graphs written as indented sections are parsed too: `WAVE n:` and `WAVE n GATES:` headings with `ID: status (note)` entries underneath, `FINAL:`, `RETRY_COUNTS:`, and other named sections such as `GATES:`. Edges are inferred from wave order (units, then gates, then the commit, then the next wave) and the summary line says so.
+
+## Incomplete work
+
+Each list row starts with a marker computed from the state graph: `●` still has pending, running or open work, `✗` has a failed node, `✓` is complete, and a blank means there is no state graph to measure (impl-only entries are never guessed). At 30 columns or more the row ends with counts: `3p` pending or running nodes, `1f` failed, `2o` open items. The detail header says `incomplete: ...` or `complete`. Type `/!` to list only incomplete entries; add text after `!` to also match names. Long header lines wrap to the pane width instead of being cut.
+
 ## Open items and paths
 
 Tab `6` lists the graph's `OPEN.n` and `violation.n` items: violations, then open items, then closed ones dimmed, each wrapped to the width with its closing evidence. A line like `OPEN.3.status = "closed"` closes item 3 and never adds an item. The Diagram tab only shows a one-line pointer to this tab. The header shows the impl and state graph paths relative to the directory the tool was started in, shortened from the left when the pane is narrow.

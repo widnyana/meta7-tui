@@ -75,6 +75,9 @@ func buildDoc(e discover.Entry, read reader, opt render.Options) doc {
 }
 
 func deriveEdges(g *stategraph.Graph, implText string) string {
+	if g.Dialect == stategraph.DialectSections {
+		return ""
+	}
 	if len(g.Edges) > 0 {
 		return chainQueue(g)
 	}
@@ -143,6 +146,7 @@ func (d doc) summaryLine() string {
 	if d.edgeNote != "" {
 		line += " · " + d.edgeNote
 	}
+	line += " · " + progressLabel(g.Progress())
 	return line
 }
 

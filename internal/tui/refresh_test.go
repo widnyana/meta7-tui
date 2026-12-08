@@ -116,7 +116,7 @@ func TestOnlyChangedDocumentsAreReread(t *testing.T) {
 	w.stamps["/a.s"] = "2"
 	m, _ = tickOnce(m)
 	out := m.View()
-	if w.reads != base+1 || !strings.Contains(out, "1 done") {
+	if w.reads != base+2 || !strings.Contains(out, "1 done") {
 		t.Fatalf("reads=%d (base %d)\n%s", w.reads, base, out)
 	}
 }
