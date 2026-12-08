@@ -21,33 +21,68 @@ var (
 )
 
 func (m model) View() string {
-	if m.w == 0 || m.h == 0 {
+	if m.w <= 0 || m.h <= 0 {
 		return "loading..."
 	}
-	bodyHeight := m.h - chromeRows
-	left := m.listPane(m.listWidth(), bodyHeight)
-	right := m.detailPane(bodyHeight)
-	rows := make([]string, bodyHeight)
-	sep := dimStyle.Render(" │ ")
-	for i := range rows {
-		rows[i] = fit(left[i], m.listWidth()) + sep + right[i]
+	sh := m.shape()
+	if sh.mode == modeTooSmall {
+		return joinFitted(tooSmallRows(m.w, m.h), m.w)
 	}
-	return m.titleBar() + "\n" + strings.Join(rows, "\n") + "\n" + m.footer()
+	bodyHeight := m.h - sh.chromeRows()
+	var rows []string
+	switch {
+	case sh.mode == modeSplit:
+		rows = m.splitRows(bodyHeight)
+	case m.focus == focusDetail:
+		rows = m.detailPane(bodyHeight)
+	default:
+		rows = m.listPane(m.w, bodyHeight)
+	}
+	lines := make([]string, 0, m.h)
+	if !sh.compact {
+		lines = append(lines, m.titleBar())
+	}
+	lines = append(lines, rows...)
+	lines = append(lines, m.footer())
+	return joinFitted(lines, m.w)
+}
+
+func (m model) splitRows(height int) []string {
+	left := m.listPane(m.listWidth(), height)
+	right := m.detailPane(height)
+	rightWidth, _ := m.viewport()
+	sep := dimStyle.Render(" │ ")
+	rows := make([]string, height)
+	for i := range rows {
+		rows[i] = fit(left[i], m.listWidth()) + sep + fit(right[i], rightWidth)
+	}
+	return rows
+}
+
+func joinFitted(lines []string, width int) string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = fit(l, width)
+	}
+	return strings.Join(out, "\n")
 }
 
 func (m model) titleBar() string {
 	title := titleStyle.Render("meta7-tui")
-	info := dimStyle.Render(fmt.Sprintf("  %s · %d/%d entries", m.root.Harness, len(m.visible), len(m.entries)))
-	return fit(title+info, m.w)
+	counts := fmt.Sprintf("%d/%d entries", len(m.visible), len(m.entries))
+	if m.w < shortHintWidth {
+		return title + dimStyle.Render("  "+counts)
+	}
+	return title + dimStyle.Render(fmt.Sprintf("  %s · %s", m.root.Harness, counts))
 }
 
 func (m model) footer() string {
 	if m.filtering {
-		return fit(warnStyle.Render("filter: ")+m.filter+"█", m.w)
+		return warnStyle.Render("filter: ") + m.filter + "█"
 	}
-	hint := "↑↓ select  Enter open  1-4 tabs  / filter  a ascii  R reload  q quit"
-	if m.focus == focusDetail {
-		hint = "↑↓ scroll  ←→ pan  PgUp/PgDn  Esc back  1-4 tabs  q quit"
+	hint := m.hint()
+	if m.w < shortHintWidth {
+		return dimStyle.Render(hint)
 	}
 	if m.message != "" {
 		hint = m.message + "  ·  " + hint
@@ -55,7 +90,21 @@ func (m model) footer() string {
 	if m.filter != "" {
 		hint = "filter=" + m.filter + "  ·  " + hint
 	}
-	return fit(dimStyle.Render(hint), m.w)
+	return dimStyle.Render(hint)
+}
+
+func (m model) hint() string {
+	wide := m.w >= shortHintWidth
+	switch {
+	case m.focus == focusDetail && wide:
+		return "↑↓ scroll  ←→ pan  PgUp/PgDn  Esc back  1-4 tabs  q quit"
+	case m.focus == focusDetail:
+		return "↑↓ scroll  Esc back  1-4  q quit"
+	case wide:
+		return "↑↓ select  Enter open  1-4 tabs  / filter  a ascii  R reload  q quit"
+	}
+	pos := fmt.Sprintf("%d/%d ", min(m.cursor+1, len(m.visible)), len(m.visible))
+	return pos + "Enter open  / filter  q quit"
 }
 
 func (m model) listPane(width, height int) []string {
@@ -103,23 +152,31 @@ func (m model) detailPane(height int) []string {
 	d, ok := (&m).current()
 	if !ok {
 		rows = append(rows, dimStyle.Render("no .impl or .state.graph files found under .harness"))
-		return pad(rows, height, width)
+		return pad(rows, height)
 	}
-	stem := titleStyle.Render(d.entry.Stem)
-	if m.focus == focusDetail {
-		stem = focusedTitle.Render(" " + d.entry.Stem + " ")
-	}
-	rows = append(rows, fit(stem+dimStyle.Render("  "+pairLabel(d.entry)), width))
-	rows = append(rows, fit(dimStyle.Render(d.summaryLine()), width))
-	rows = append(rows, fit(implLine(d), width))
-	rows = append(rows, fit(m.tabBar(), width))
-
+	rows = append(rows, m.detailHeader(d, width)...)
 	lines := d.lines(m.tab)
 	end := min(m.yoff+vh, len(lines))
 	for _, l := range lines[min(m.yoff, end):end] {
 		rows = append(rows, fit(ansi.Cut(l, m.xoff, m.xoff+width), width))
 	}
-	return pad(rows, height, width)
+	return pad(rows, height)
+}
+
+func (m model) detailHeader(d doc, width int) []string {
+	if m.shape().compact {
+		return []string{m.tabBar(width)}
+	}
+	stem := titleStyle.Render(d.entry.Stem)
+	if m.focus == focusDetail {
+		stem = focusedTitle.Render(" " + d.entry.Stem + " ")
+	}
+	return []string{
+		stem + dimStyle.Render("  "+pairLabel(d.entry)),
+		dimStyle.Render(d.summaryLine()),
+		implLine(d),
+		m.tabBar(width),
+	}
 }
 
 func pairLabel(e discover.Entry) string {
@@ -146,19 +203,23 @@ func implLine(d doc) string {
 	return dimStyle.Render("impl: " + filepath.Base(d.entry.Impl))
 }
 
-func (m model) tabBar() string {
+func (m model) tabBar(width int) string {
 	parts := make([]string, 0, int(tabCount))
 	for t := tab(0); t < tabCount; t++ {
+		label := t.label()
+		if width < shortTabWidth {
+			label = t.short()
+		}
 		if t == m.tab {
-			parts = append(parts, activeTab.Render(t.label()))
+			parts = append(parts, activeTab.Render(label))
 		} else {
-			parts = append(parts, dimStyle.Render(t.label()))
+			parts = append(parts, dimStyle.Render(label))
 		}
 	}
 	return strings.Join(parts, "  ")
 }
 
-func pad(rows []string, height, width int) []string {
+func pad(rows []string, height int) []string {
 	for len(rows) < height {
 		rows = append(rows, "")
 	}

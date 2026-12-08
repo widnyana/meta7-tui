@@ -13,8 +13,6 @@ import (
 const (
 	listWidthMax = 40
 	listWidthMin = 26
-	chromeRows   = 2
-	headerRows   = 4
 	columnStep   = 8
 )
 
@@ -251,14 +249,6 @@ func (m *model) current() (doc, bool) {
 	d := buildDoc(e, m.read, render.Options{Color: true, ASCIIOnly: m.ascii})
 	m.cache[key] = d
 	return d, true
-}
-
-func (m model) listWidth() int {
-	return min(max(m.w/3, listWidthMin), listWidthMax)
-}
-
-func (m model) viewport() (width, height int) {
-	return max(m.w-m.listWidth()-3, 1), max(m.h-chromeRows-headerRows, 1)
 }
 
 func (m *model) clamp() {

@@ -27,6 +27,10 @@ func (t tab) label() string {
 	return [...]string{"1 Diagram", "2 Impl", "3 Mermaid", "4 Raw"}[t]
 }
 
+func (t tab) short() string {
+	return [...]string{"1:Graph", "2:Impl", "3:Mmd", "4:Raw"}[t]
+}
+
 type doc struct {
 	entry       discover.Entry
 	graph       stategraph.Graph
