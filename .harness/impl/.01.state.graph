@@ -9,3 +9,8 @@ W6 = impl.gate(wave="6", status="pending", slug="verify-docs", work_dirs=["READM
 COMMIT = impl.commit(wave="FINAL", status="pending")
 W1 -> W2 -> W3 -> W4 -> W5 -> W6 -> COMMIT
 W1.status = "running"   # 2026-12-08
+W1.status = "done"   # gofmt clean, vet ok, 4 tests pass
+COMMIT.W1 = "done"   commit_sha="026ebf3"
+W2.status = "running"   # 2026-12-08
+W1.commit_sha = "026ebf3"   # supersedes the malformed COMMIT.W1 line above
+W2.status = "done"   commit_sha="6ea1368"   # gofmt clean, vet ok, 9 parser tests over real fixtures
